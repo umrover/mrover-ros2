@@ -3,7 +3,7 @@ from py_trees.common import Status
 from py_trees.trees import BehaviourTree
 from rclpy.node import Node
 from navigation.context import Context
-import py_trees_ros
+import py_trees_ros.trees
  
 class BehaviorTree:
     node: Node
@@ -22,8 +22,8 @@ class BehaviorTree:
         self.name = name
         self.ctx = ctx
 
-        self.tree = BehaviourTree(root)
-        self.tree.setup(timeout=15) # TODO: Make timeout a parameter
+        self.tree = py_trees_ros.trees.BehaviourTree(root)
+        self.tree.setup(node=self.node, timeout=15) # TODO: Make timeout a parameter
 
         self.node.get_logger().info("Behavior Tree Setup Finished")
  
@@ -31,12 +31,12 @@ class BehaviorTree:
         try:
             self.tree.tick()
         except Exception as e:
-            self.logger.error(f"{self.name} behavior tree: Execption occured: {e}")
+            self.node.get_logger().error(f"{self.name} behavior tree: Execption occured: {e}")
             self.shutdown()
  
     def shutdown(self) -> None:
         try:
-            self.root.stop(Status.INVALID)
+            self.tree.root.stop(Status.INVALID)
         except Exception as e:
             self.logger.error(f"{self.name} behavior tree: A leaf failed while the tree was being stopped: {e}")
 

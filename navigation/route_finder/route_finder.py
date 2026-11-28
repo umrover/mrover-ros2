@@ -9,7 +9,7 @@ from rclpy import Parameter
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.node import Node
 from navigation.behavior_tree.behavior_tree import BehaviorTree
-from structure import build_tree
+from navigation.route_finder.structure import build_tree
 
 
 class RouteFinder(Node):
@@ -100,7 +100,7 @@ class RouteFinder(Node):
             ],
         )
 
-        self.behavior_tree = BehaviorTree(self, "route_finder", ctx, build_tree(ctx))
+        self.behavior_tree = BehaviorTree(self, "route_finder", ctx, build_tree(self, ctx))
 
         update_rate = self.get_parameter("update_rate").value
         pub_path_rate = self.get_parameter("pub_path_rate").value
@@ -145,6 +145,7 @@ if __name__ == "__main__":
         exec = SingleThreadedExecutor()
         context.exec = exec
         exec.add_node(node)
+        #exec.add_node(node.behavior_tree.tree.node)
         exec.spin()
 
         rclpy.shutdown()

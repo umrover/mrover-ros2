@@ -487,6 +487,7 @@ set_target_properties(camera_client PROPERTIES
 install(PROGRAMS
     perception/panorama.py
     navigation/nav.py
+    navigation/route_finder/route_finder.py
     navigation/stuck_detector/stuck_detector.py
     localization/gps_linearization.py
     localization/basestation_gps_driver.py
