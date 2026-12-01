@@ -41,6 +41,10 @@ namespace mrover {
 
         QWidget* widget;
         QVBoxLayout* layout;
+        std::vector<MoveToWindowButton*> move_buttons;
+        QFrame * line;
+        QLineEdit* new_window_text_edit;
+        MoveToWindowButton* new_window_button;
         
         QLabel* nameLabel;
         

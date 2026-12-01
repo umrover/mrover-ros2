@@ -49,17 +49,19 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
             deleteLater();
         });
         connect(current_button, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
+
+        move_buttons.push_back(current_button);
     }
 
-    auto * line = new QFrame(this);
+    line = new QFrame(this);
     line->setGeometry(QRect(320, 150, 118, 3));
     line->setFrameShape(QFrame::HLine);
     layout->addWidget(line);
 
     // Add new window text edit (pressing enter or clicking button will accept)
-    auto * new_window_text_edit = new QLineEdit("Type new window name", this);
+    new_window_text_edit = new QLineEdit("Type new window name", this);
     layout->addWidget(new_window_text_edit);
-    connect(new_window_text_edit, &QLineEdit::returnPressed, this, [this, cameraName, pipeline, new_window_text_edit](){
+    connect(new_window_text_edit, &QLineEdit::returnPressed, this, [this, cameraName, pipeline](){
         const auto window = createNewWindow(new_window_text_edit->text());
         sendPressed(cameraName);
         window->fullCreateCamera(cameraName, pipeline);
@@ -68,9 +70,9 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
     });
 
     // Accept button
-    auto * new_window_button = new MoveToWindowButton("New Window (+)", cameraName, pipeline, this, true);
+    new_window_button = new MoveToWindowButton("New Window (+)", cameraName, pipeline, this, true);
     layout->addWidget(new_window_button);
-    connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName, pipeline, new_window_text_edit](){
+    connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName, pipeline](){
         const auto window = createNewWindow(new_window_text_edit->text());
         sendPressed(cameraName);
         window->fullCreateCamera(cameraName, pipeline);
