@@ -48,8 +48,7 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
         connect(current_button, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
     }
 
-    // Add new windown button
-    // auto * new_window_button = new MoveToWindowButton("New Window (+)", cameraName, pipeline, this, true);
+    // Add new window text edit (pressing enter or clicking button will accept)
     auto * new_window_text_edit = new QLineEdit("Type new window name", this);
     layout->addWidget(new_window_text_edit);
     connect(new_window_text_edit, &QLineEdit::returnPressed, this, [this, cameraName, pipeline, new_window_text_edit](){
@@ -60,14 +59,16 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
         deleteLater();
     });
 
-    // connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName, pipeline](){
-    //     const auto window = createNewWindow("Bingy bongy doodle dabber");
-    //     // connect(this, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
-    //     sendPressed(cameraName);
-    //     window->fullCreateCamera(cameraName, pipeline);
-    //     accept();
-    //     deleteLater();
-    // });
+    // Accept button
+    auto * new_window_button = new MoveToWindowButton("New Window (+)", cameraName, pipeline, this, true);
+    layout->addWidget(new_window_button);
+    connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName, pipeline, new_window_text_edit](){
+        const auto window = createNewWindow(new_window_text_edit->text());
+        sendPressed(cameraName);
+        window->fullCreateCamera(cameraName, pipeline);
+        accept();
+        deleteLater();
+    });
     
 
     layout->addStretch();
