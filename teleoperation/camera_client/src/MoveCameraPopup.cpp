@@ -7,6 +7,7 @@
 #include <qdialog.h>
 #include <qglobal.h>
 #include <qlabel.h>
+#include <qlayoutitem.h>
 #include <qpushbutton.h>
 #include <qwidget.h>
 
@@ -25,6 +26,8 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
     nameLabel = new QLabel(QString::fromStdString(labelString), this);
 
     layout->addWidget(nameLabel);
+
+    // TODO store ALL of this stuff in some variable or pointer
 
     // Get main windows (excluding calling window)
     for(const auto &widget: QApplication::topLevelWidgets()){
@@ -47,6 +50,11 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
         });
         connect(current_button, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
     }
+
+    auto * line = new QFrame(this);
+    line->setGeometry(QRect(320, 150, 118, 3));
+    line->setFrameShape(QFrame::HLine);
+    layout->addWidget(line);
 
     // Add new window text edit (pressing enter or clicking button will accept)
     auto * new_window_text_edit = new QLineEdit("Type new window name", this);
