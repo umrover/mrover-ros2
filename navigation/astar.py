@@ -168,20 +168,8 @@ class AStar:
         end_ij = tuple(cartesian_to_ij(self.context, end, global_astar))
         return self.astar_helper(start_ij, end_ij, costmap2d, debug)
 
-    def use_astar(self, dest: np.ndarray) -> bool:
-        rover_in_map = self.context.rover.get_pose_in_map()
 
-        # If no rover pose, no trajectory, or not enough points in star_traj, skip
-        if rover_in_map is None:
-            return False
-
-        straight_path = segment_path(context=self.context, dest=dest[:2], seg_len=self.context.env.cost_map.resolution)
-        for point in straight_path.coordinates:
-            if is_high_cost_point(point=point, context=self.context):
-                return True
-        return False
-
-    def generate_trajectory(self, dest: np.ndarray, use_dem: bool = False) -> Trajectory:
+    def generate_trajectory(self, dest: np.ndarray, use_dem: bool = False, use_global_data: bool = False) -> Trajectory:
         """
         Generates a Trajectory object for the path from the rover's current position to the destination.
         :param context: Context object.
@@ -197,15 +185,17 @@ class AStar:
 
         rover_position_in_map = rover_SE3.translation()[:2]
 
-        if not self.use_astar(dest=dest):
-            return Trajectory(np.array([dest]))
+        if use_dem:
+            costmap_length_x = self.context.env.dem_cost_map.data.shape[0]
+            costmap_length_y = self.context.env.dem_cost_map.data.shape[1]
+        else:
+            costmap_length_x = self.context.env.cost_map.data.shape[0]
+            costmap_length_y = self.context.env.cost_map.data.shape[1]
+        rover_ij = cartesian_to_ij(self.context, rover_position_in_map, use_dem)
+        dest_ij = cartesian_to_ij(self.context, dest, use_dem)
 
-        costmap_length = self.context.env.cost_map.data.shape[0]
-        rover_ij = cartesian_to_ij(self.context, rover_position_in_map)
-        dest_ij = cartesian_to_ij(self.context, dest)
-
-        if not (0 <= int(dest_ij[0]) < costmap_length and 0 <= int(dest_ij[1]) < costmap_length) or not (
-            0 <= int(rover_ij[0]) < costmap_length and 0 <= int(rover_ij[1]) < costmap_length
+        if not (0 <= int(dest_ij[0]) < costmap_length_x and 0 <= int(dest_ij[1]) < costmap_length_y) or not (
+            0 <= int(rover_ij[0]) < costmap_length_x and 0 <= int(rover_ij[1]) < costmap_length_y
         ):
             raise OutOfBounds("Rover/destination outside of costmap")
 
@@ -213,7 +203,7 @@ class AStar:
         self.context.rover.send_drive_command(Twist())  # Stop while planning
 
         try:
-            occupancy_list = self.a_star(rover_position_in_map, dest)
+            occupancy_list = self.a_star(rover_position_in_map, dest, use_dem, use_global_data)
         except SpiralEnd:
             trajectory.reset()
             occupancy_list = None
