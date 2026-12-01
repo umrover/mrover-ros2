@@ -27,8 +27,6 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
 
     layout->addWidget(nameLabel);
 
-    // TODO store ALL of this stuff in some variable or pointer
-
     // Get main windows (excluding calling window)
     for(const auto &widget: QApplication::topLevelWidgets()){
         if(auto a = dynamic_cast<CameraClientMainWindow*>(widget)){
