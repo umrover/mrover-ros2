@@ -80,7 +80,7 @@ auto main(int argc, char** argv) -> int {
                                          fun(secondWindow);
                                      } },
 
-                                .onDelete = [mainWindow, secondWindow, name]() { 
+                                 .onDelete = [mainWindow, secondWindow, name]() { 
                                     auto fun = [name](std::shared_ptr<mrover::CameraClientMainWindow> const& window) {
                                          window->getCameraGridWidget()->deleteVideoBox(name); 
                                      };
@@ -91,11 +91,10 @@ auto main(int argc, char** argv) -> int {
                                          fun(secondWindow);
                                      }
 
-                                        return true;
-                                    },
-                                    
-                                    
-                                    };
+                                        return true; },
+
+
+                         };
 
                          if (name.ends_with("_main")) {
                              mainWindow->createCamera(name, info.pipeline, std::move(callbacks));

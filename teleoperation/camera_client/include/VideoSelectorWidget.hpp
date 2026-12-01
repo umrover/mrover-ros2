@@ -52,7 +52,7 @@ namespace mrover {
         explicit VideoSelectorWidget(QWidget* parent = nullptr);
 
         auto addCamera(std::string const& name, std::string const& pipeline, CameraCallbacks callbacks) -> void;
-    
+
     private slots:
         void openNewWindowPopup(std::string const& cameraName, std::string const& pipeline, CameraCallbacks const& callbacks);
     };

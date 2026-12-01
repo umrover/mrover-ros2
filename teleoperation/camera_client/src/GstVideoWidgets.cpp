@@ -329,13 +329,13 @@ auto GstVideoGridWidget::deleteVideoBox(std::string const& name) -> bool {
     qDebug() << "Deleting" << QString::fromStdString(name);
     auto box_it = mGstVideoBoxes.find(name);
 
-    if(box_it != mGstVideoBoxes.end()){
+    if (box_it != mGstVideoBoxes.end()) {
         box_it->second.gstVideoWidget->stop();
         box_it->second.widget->setVisible(false);
         mMainLayout->removeWidget(box_it->second.widget);
 
         auto name_it = std::find(mVisibleOrder.begin(), mVisibleOrder.end(), name);
-        if(name_it != mVisibleOrder.end()){
+        if (name_it != mVisibleOrder.end()) {
             mVisibleOrder.erase(name_it);
         }
 

@@ -49,7 +49,7 @@ namespace mrover {
         auto pause() -> void;
         auto stop() -> void;
         auto rotate90() -> void;
-        
+
         auto getPipeline() -> std::string;
 
     protected:

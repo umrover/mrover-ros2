@@ -49,7 +49,7 @@ namespace mrover {
         return true;
     }
 
-    void CameraClientMainWindow::fullCreateCamera(std::string const& name, std::string const& pipeline){
+    void CameraClientMainWindow::fullCreateCamera(std::string const& name, std::string const& pipeline) {
         qDebug() << "Creating camera with name:" << QString::fromStdString(name) << "and pipeline:" << QString::fromStdString(pipeline);
 
         CameraCallbacks callbacks{
@@ -70,22 +70,20 @@ namespace mrover {
                 .onStop = []() { return true; },
                 .onScreenshot = []() { return true; },
                 .onResize = [this, name](int w, int h) { mCameraGridWidget->resizeCamera(name, w, h); },
-                .onRotate = [this, name]() {mCameraGridWidget->rotateCamera(name); },
-                .onDelete = [this, name]() { 
-                    return mCameraGridWidget->deleteVideoBox(name);
-                },
+                .onRotate = [this, name]() { mCameraGridWidget->rotateCamera(name); },
+                .onDelete = [this, name]() { return mCameraGridWidget->deleteVideoBox(name); },
         };
 
         if (bool success = createCamera(name, pipeline, std::move(callbacks)); !success) {
             QMetaObject::invokeMethod(mGstRtpVideoCreatorWidget, "onCreateResult",
-                                        Qt::QueuedConnection,
-                                        Q_ARG(bool, false),
-                                        Q_ARG(QString, mCameraGridWidget->errorString()));
+                                      Qt::QueuedConnection,
+                                      Q_ARG(bool, false),
+                                      Q_ARG(QString, mCameraGridWidget->errorString()));
         } else {
             QMetaObject::invokeMethod(mGstRtpVideoCreatorWidget, "onCreateResult",
-                                        Qt::QueuedConnection,
-                                        Q_ARG(bool, true));
-        }     
+                                      Qt::QueuedConnection,
+                                      Q_ARG(bool, true));
+        }
     }
 
     auto CameraClientMainWindow::getCameraGridWidget() -> GstVideoGridWidget* {

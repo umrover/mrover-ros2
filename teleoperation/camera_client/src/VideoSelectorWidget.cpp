@@ -50,7 +50,6 @@ namespace mrover {
         mSelectorsLayout->takeAt(mSelectorsLayout->count() - 1);
         mSelectorsLayout->addWidget(selector.widget);
         mSelectorsLayout->addStretch();
-
     }
 
     auto VideoSelectorWidget::createVisibilityCheckBox(Selector& selector, CameraCallbacks const& callbacks) -> void {
@@ -154,21 +153,21 @@ namespace mrover {
 
         selector.layout->addWidget(selector.newWindowButton);
 
-        connect(selector.newWindowButton, &QPushButton::clicked, this, [this, cameraName, callbacks, selector](){
+        connect(selector.newWindowButton, &QPushButton::clicked, this, [this, cameraName, callbacks, selector]() {
             openNewWindowPopup(cameraName, selector.pipeline, callbacks);
         });
     }
 
-    void VideoSelectorWidget::openNewWindowPopup(std::string const& cameraName, std::string const& pipeline, CameraCallbacks const& callbacks){
+    void VideoSelectorWidget::openNewWindowPopup(std::string const& cameraName, std::string const& pipeline, CameraCallbacks const& callbacks) {
         auto* popup = new MoveCameraPopup(cameraName, pipeline, this); // TODO check for memory leak
 
         auto deleteCallback = callbacks.onDelete;
-        connect(popup, &MoveCameraPopup::pressed, this, [deleteCallback, this, cameraName](const std::string& name){
+        connect(popup, &MoveCameraPopup::pressed, this, [deleteCallback, this, cameraName](std::string const& name) {
             if (deleteCallback) {
                 deleteCallback();
 
                 auto curr_selector = mSelectors.find(name);
-                if(curr_selector != mSelectors.end()){
+                if (curr_selector != mSelectors.end()) {
                     mSelectorsLayout->removeWidget(curr_selector->second.widget);
                     mSelectors.erase(curr_selector);
                     curr_selector->second.widget->deleteLater();
