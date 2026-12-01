@@ -17,9 +17,8 @@ namespace mrover {
                 const QString& title, 
                 const std::string& cameraName, 
                 const std::string& pipeline, 
-                QWidget* parent = nullptr,
-                bool open_new_window = false
-            ): QPushButton(title, parent), open_new(open_new_window) {
+                QWidget* parent = nullptr
+            ): QPushButton(title, parent){
                 connect(this, &QPushButton::pressed, this, [this, cameraName, pipeline]() {
                     MoveToWindowButton::createRequested(cameraName, pipeline);
                 });
@@ -31,7 +30,6 @@ namespace mrover {
             }
         
         private:
-            bool open_new;
 
         signals:
             void createRequested(std::string name, std::string pipeline);
@@ -55,6 +53,8 @@ namespace mrover {
 
     signals:
         void createRequested(std::string name, std::string pipeline);
+
+        // Used to tell VideoSelectorWidget to delete old camera
         void pressed(std::string name);
     
     private:
@@ -62,6 +62,7 @@ namespace mrover {
     
     private slots:
 
+        // Forwards the pressed signal
         void sendPressed(std::string name);
         
     };    

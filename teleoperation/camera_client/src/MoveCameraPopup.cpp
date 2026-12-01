@@ -16,84 +16,84 @@
 
 #include <utility>
 
-using namespace mrover;
+namespace mrover{
 
-MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string const& pipeline, QWidget* parent) 
-: QDialog(parent) {
-    layout = new QVBoxLayout(this);
-    widget = new QWidget(this);
-    std::string const labelString = std::format("Move '{}' to...", cameraName);
-    nameLabel = new QLabel(QString::fromStdString(labelString), this);
+    MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string const& pipeline, QWidget* parent) 
+    : QDialog(parent) {
+        layout = new QVBoxLayout(this);
+        widget = new QWidget(this);
+        std::string const labelString = std::format("Move '{}' to...", cameraName);
+        nameLabel = new QLabel(QString::fromStdString(labelString), this);
 
-    layout->addWidget(nameLabel);
+        layout->addWidget(nameLabel);
 
-    // Get main windows (excluding calling window)
-    for(const auto &widget: QApplication::topLevelWidgets()){
-        if(auto a = dynamic_cast<CameraClientMainWindow*>(widget)){
-            if(widget != parent->window()){
-                mainWindows.push_back(dynamic_cast<CameraClientMainWindow*>(widget));
+        // Get main windows (excluding calling window)
+        for(const auto &widget: QApplication::topLevelWidgets()){
+            if(auto a = dynamic_cast<CameraClientMainWindow*>(widget)){
+                if(widget != parent->window()){
+                    mainWindows.push_back(dynamic_cast<CameraClientMainWindow*>(widget));
+                }
             }
         }
-    }
 
-    // Add buttons for windows
-    for(const auto &window: mainWindows){
-        auto * current_button = new MoveToWindowButton(window->windowTitle(), cameraName, pipeline, this);
+        // Add buttons for windows
+        for(const auto &window: mainWindows){
+            auto * current_button = new MoveToWindowButton(window->windowTitle(), cameraName, pipeline, this);
 
-        layout->addWidget(current_button);
-        connect(current_button, &MoveToWindowButton::pressed, window, [this, cameraName](){
+            layout->addWidget(current_button);
+            connect(current_button, &MoveToWindowButton::pressed, window, [this, cameraName](){
+                sendPressed(cameraName);
+                accept();
+                deleteLater();
+            });
+            connect(current_button, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
+
+            move_buttons.push_back(current_button);
+        }
+
+        line = new QFrame(this);
+        line->setGeometry(QRect(320, 150, 118, 3));
+        line->setFrameShape(QFrame::HLine);
+        layout->addWidget(line);
+
+        // Add new window text edit (pressing enter or clicking button will accept)
+        new_window_text_edit = new QLineEdit("New window name", this);
+        layout->addWidget(new_window_text_edit);
+        connect(new_window_text_edit, &QLineEdit::returnPressed, this, [this, cameraName, pipeline](){
+            const auto window = createNewWindow(new_window_text_edit->text());
             sendPressed(cameraName);
+            window->fullCreateCamera(cameraName, pipeline);
             accept();
             deleteLater();
         });
-        connect(current_button, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
 
-        move_buttons.push_back(current_button);
+        // Accept button
+        new_window_button = new MoveToWindowButton("New Window (+)", cameraName, pipeline, this);
+        layout->addWidget(new_window_button);
+        connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName, pipeline](){
+            const auto window = createNewWindow(new_window_text_edit->text());
+            sendPressed(cameraName);
+            window->fullCreateCamera(cameraName, pipeline);
+            accept();
+            deleteLater();
+        });
+        
+        layout->addStretch();
+        setLayout(layout);
     }
 
-    line = new QFrame(this);
-    line->setGeometry(QRect(320, 150, 118, 3));
-    line->setFrameShape(QFrame::HLine);
-    layout->addWidget(line);
+    void MoveCameraPopup::sendPressed(std::string name){
+        emit pressed(std::move(name));
+    }
 
-    // Add new window text edit (pressing enter or clicking button will accept)
-    new_window_text_edit = new QLineEdit("Type new window name", this);
-    layout->addWidget(new_window_text_edit);
-    connect(new_window_text_edit, &QLineEdit::returnPressed, this, [this, cameraName, pipeline](){
-        const auto window = createNewWindow(new_window_text_edit->text());
-        sendPressed(cameraName);
-        window->fullCreateCamera(cameraName, pipeline);
-        accept();
-        deleteLater();
-    });
+    auto MoveCameraPopup::createNewWindow(QString const& name) -> CameraClientMainWindow*{
+        auto new_window = new CameraClientMainWindow();
+        new_window->setWindowTitle(name);
+        new_window->setMinimumSize(1280, 720);
+        new_window->setAttribute(Qt::WA_DeleteOnClose);
+        new_window->show();
+        qDebug() << "Opened new window '" << name << "'";
+        return new_window;
+    }
 
-    // Accept button
-    new_window_button = new MoveToWindowButton("New Window (+)", cameraName, pipeline, this, true);
-    layout->addWidget(new_window_button);
-    connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName, pipeline](){
-        const auto window = createNewWindow(new_window_text_edit->text());
-        sendPressed(cameraName);
-        window->fullCreateCamera(cameraName, pipeline);
-        accept();
-        deleteLater();
-    });
-    
-
-    layout->addStretch();
-    setLayout(layout);
-}
-
-void MoveCameraPopup::sendPressed(std::string name){
-    emit pressed(std::move(name));
-}
-
-// TODO check that i don't make a memory leak with this
-auto MoveCameraPopup::createNewWindow(QString const& name) -> CameraClientMainWindow*{
-    auto new_window = new CameraClientMainWindow();
-    new_window->setWindowTitle(name);
-    new_window->setMinimumSize(1280, 720);
-    new_window->setAttribute(Qt::WA_DeleteOnClose);
-    new_window->show();
-    qDebug() << "Opened new window '" << name << "'";
-    return new_window;
-}
+} // namespace mrover
