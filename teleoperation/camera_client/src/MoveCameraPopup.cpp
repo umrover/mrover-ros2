@@ -48,13 +48,18 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
         connect(current_button, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
     }
 
+    // Add new windown button
     auto * new_window_button = new MoveToWindowButton("New Window (+)", cameraName, pipeline, this, true);
-    connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName](){
-        createNewWindow("Bingy bongy doodle dabber");
+    layout->addWidget(new_window_button);
+    connect(new_window_button, &MoveToWindowButton::pressed, this, [this, cameraName, pipeline](){
+        const auto window = createNewWindow("Bingy bongy doodle dabber");
+        // connect(this, &MoveToWindowButton::createRequested, window, &CameraClientMainWindow::fullCreateCamera);
         sendPressed(cameraName);
+        window->fullCreateCamera(cameraName, pipeline);
         accept();
         deleteLater();
     });
+    
 
     layout->addStretch();
     setLayout(layout);
