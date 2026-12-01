@@ -161,22 +161,12 @@ namespace mrover {
 
     void VideoSelectorWidget::openNewWindowPopup(std::string const& cameraName, std::string const& pipeline, CameraCallbacks const& callbacks){
         auto* popup = new MoveCameraPopup(cameraName, pipeline, this); // TODO check for memory leak
-        // auto myWindow = qobject_cast<CameraClientMainWindow*>(this->topLevelWidget());
-
-        // if(!myWindow){
-        //     // TODO this is very bad if code gets here
-        // }
-
-        // qDebug() << myWindow->getCameraGridWidget()->findVideoBox(cameraName);
 
         auto deleteCallback = callbacks.onDelete;
         connect(popup, &MoveCameraPopup::pressed, this, [deleteCallback, this, cameraName](const std::string& name){
-            qDebug() << "VideoSelectorWidget received pressed";
             if (deleteCallback) {
-                qDebug() << "VideoSelectorWidget calling callback";
                 deleteCallback();
 
-                // TODO check error from iterator find?
                 auto curr_selector = mSelectors.find(name);
                 if(curr_selector != mSelectors.end()){
                     mSelectorsLayout->removeWidget(curr_selector->second.widget);
@@ -186,7 +176,8 @@ namespace mrover {
                 } else {
                     qDebug() << "Failed to delete VideoSelectorWidget for camera " << QString::fromStdString(cameraName);
                 }
-                
+            } else {
+                qDebug() << "Failed to find delete callback for camera " << QString::fromStdString(cameraName);
             }
         });
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CameraClientMainWindow.hpp"
-#include "pch.hpp"
 #include <qboxlayout.h>
 #include <qdialog.h>
 #include <qglobal.h>
@@ -59,7 +58,6 @@ namespace mrover {
     
     private slots:
 
-        // void sendCreateRequest(std::string name, std::string pipeline);
         void sendPressed(std::string name);
         
     };    

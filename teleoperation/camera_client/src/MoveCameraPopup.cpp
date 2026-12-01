@@ -76,7 +76,6 @@ MoveCameraPopup::MoveCameraPopup(std::string const& cameraName, std::string cons
 }
 
 void MoveCameraPopup::sendPressed(std::string name){
-    qDebug() << "MoveCameraPopup Sent pressed";
     emit pressed(std::move(name));
 }
 
