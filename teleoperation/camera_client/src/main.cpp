@@ -11,6 +11,10 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <vector>
+#include <mutex>
+#include <optional>
+#include <sensor_msgs/msg/nav_sat_fix.hpp>
+#include <mrover/msg/fix_status.hpp>
 
 auto main(int argc, char** argv) -> int {
     QApplication app(argc, argv);
@@ -44,7 +48,24 @@ auto main(int argc, char** argv) -> int {
     secondWindow->setWindowTitle("Second MRover Cameras");
     secondWindow->setMinimumSize(1280, 720);
 
-    auto openSiteDialog = [&tags](QWidget* parent) {
+    std::mutex gpsMutex;
+    std::optional<sensor_msgs::msg::NavSatFix> latestGps;
+    std::optional<mrover::msg::FixStatus> latestGpsStatus;
+
+    auto gpsSubscription = node->create_subscription<sensor_msgs::msg::NavSatFix>(
+        "/gps/fix", 10, [&](sensor_msgs::msg::NavSatFix::ConstSharedPtr msg) {
+            std::lock_guard lock(gpsMutex);
+            latestGps = *msg;
+        });
+
+    auto gpsStatusSubscription = node->create_subscription<mrover::msg::FixStatus>(
+        "/gps_fix_status", 10, [&](mrover::msg::FixStatus::ConstSharedPtr msg) {
+            std::lock_guard lock(gpsMutex);
+            latestGpsStatus = *msg;
+        });
+
+
+    auto openSiteDialog = [&tags, &gpsMutex, &latestGps, &latestGpsStatus](QWidget* parent) {
     QDialog dialog(parent);
     dialog.setWindowTitle("Attribute Site");
 
@@ -63,6 +84,25 @@ auto main(int argc, char** argv) -> int {
     form->addRow("Site", site);
     form->addRow("Latitude", latitude);
     form->addRow("Longitude", longitude);
+
+    std::optional<sensor_msgs::msg::NavSatFix> gps;
+    std::optional<mrover::msg::FixStatus> gpsStatus;
+
+    {
+        std::lock_guard lock(gpsMutex);
+        gps = latestGps;
+        gpsStatus = latestGpsStatus;
+    }
+
+    if (gps && gpsStatus &&
+        gpsStatus->fix_type.fix != mrover::msg::FixType::NO_SOL) {
+        latitude->setValue(gps->latitude);
+        longitude->setValue(gps->longitude);
+    } 
+    
+    else {
+        qWarning() << "No valid GPS fix received; enter coordinates manually.";
+    }
 
     auto* buttons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
