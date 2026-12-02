@@ -22,7 +22,6 @@
         <div class="drive_status island p-2 rounded h-full mt-2">
           <PayloadStatusIndicator />
         </div>
-        <!-- Replace with custom vue component -->
         <div class="drive_status island p-2 rounded h-full mt-2">
           <AstronautStream />
         </div>
