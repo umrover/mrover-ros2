@@ -500,8 +500,8 @@ class Context:
 
     def update_dem_costmap(self) -> None:
         #Converts the latitude and longitude of the top left corner of the region to a 2D world frame coordinate
-        self.env.dem_cost_map.height = self.env.dem_cost_map.shape[0]
-        self.env.dem_cost_map.width = self.env.dem_cost_map.shape[1]
+        self.env.dem_cost_map.height = self.env.dem_cost_map.data.shape[0]
+        self.env.dem_cost_map.width = self.env.dem_cost_map.data.shape[1]
         self.env.dem_cost_map.resolution = 1
         x, y, _ = pymap3d.geodetic2enu(
         self.node.get_parameter("dem_costmap.top_left_lat").value,

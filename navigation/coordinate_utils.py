@@ -19,10 +19,24 @@ def cartesian_to_ij(context: Context, cart_coord: np.ndarray, use_dem : bool = F
     :param cart_coord: array of x and y cartesian coordinates
     :return: array of i and j coordinates for the occupancy grid
     """
-    if(use_dem):
-        return np.floor((cart_coord[0:2] - context.env.dem_cost_map.origin) / context.env.dem_cost_map.resolution).astype(np.int32)
-    else: 
-        return np.floor((cart_coord[0:2] - context.env.cost_map.origin) / context.env.cost_map.resolution).astype(np.int32)
+    if use_dem:
+        origin = context.dem_cost_map.origin
+        resolution = context.dem_cost_map.resolution
+
+        row = np.floor(
+            (origin[1] - cart_coord[1]) / resolution
+        ).astype(np.int32)
+
+        col = np.floor(
+            (cart_coord[0] - origin[0]) / resolution
+        ).astype(np.int32)
+
+        return np.array([row, col], dtype=np.int32)
+
+    return np.floor(
+        (cart_coord[0:2] - context.cost_map.origin)
+        / context.cost_map.resolution
+    ).astype(np.int32)
 
 def ij_to_cartesian(context: Context, ij_coords: np.ndarray, use_dem : bool = False) -> np.ndarray:
     """
@@ -34,12 +48,20 @@ def ij_to_cartesian(context: Context, ij_coords: np.ndarray, use_dem : bool = Fa
     :param ij_coords: array of i and j occupancy grid coordinates
     :return: array of x and y coordinates in the real world
     """
-    if(use_dem):
-        half_res = np.array([context.env.dem_cost_map.resolution / 2, context.env.dem_cost_map.resolution / 2])
-        return context.env.dem_cost_map.origin + ij_coords * context.env.dem_cost_map.resolution + half_res 
-    else:
-        half_res = np.array([context.env.cost_map.resolution / 2, context.env.cost_map.resolution / 2])
-        return context.env.cost_map.origin + ij_coords * context.env.cost_map.resolution + half_res
+    if use_dem:
+        origin = context.dem_cost_map.origin
+        resolution = context.dem_cost_map.resolution
+
+        x = origin[0] + (ij_coords[1] + 0.5) * resolution
+        y = origin[1] - (ij_coords[0] + 0.5) * resolution
+
+        return np.array([x, y])
+
+    return (
+        context.cost_map.origin
+        + ij_coords * context.cost_map.resolution
+        + context.cost_map.resolution / 2
+    )
 
 
 def d_calc(start: tuple, end: tuple) -> float:
@@ -113,7 +135,7 @@ def segment_global_path(context: Context, list: Trajectory, seg_len = 1):
     output_traj = []
     for i in range(0, smooth_traj.size(), seg_len):
         output_traj.append(smooth_traj.get_point(i))
-    if(output_traj[len(output_traj) - 1] != smooth_traj.get_last_point):
+    if output_traj[- 1] != smooth_traj.get_last_point():
         output_traj.append(smooth_traj.get_last_point())
     return Trajectory(output_traj)
 

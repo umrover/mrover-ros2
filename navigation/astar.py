@@ -151,7 +151,24 @@ class AStar:
             dem_height = math.ceil(costmap.height * local_resolution / dem_resolution)
 
             # Extract the corresponding DEM region.
-            global_astar_array = self.context.env.dem_cost_map.data[row_bottom - dem_height + 1 : row_bottom + 1, column_left : column_left + dem_width]
+            row_start = row_bottom - dem_height + 1
+            row_end = row_bottom + 1
+            col_start = column_left
+            col_end = column_left + dem_width
+
+            if (
+                row_start < 0
+                or col_start < 0
+                or row_end > self.context.env.dem_cost_map.height
+                or col_end > self.context.env.dem_cost_map.width
+            ):
+                raise ValueError("Local costmap extends outside DEM boundaries")
+
+            global_astar_array = self.context.env.dem_cost_map.data[
+                row_start:row_end,
+                col_start:col_end
+            ]
+            global_astar_array = global_astar_array.T[:, ::-1]
 
             # Upsample DEM to local costmap resolution.
             upsample_factor = round(dem_resolution / local_resolution)
