@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <optional>
 #include <random>
 #include <string>
 
@@ -24,22 +25,48 @@
 namespace mrover {
 
     /**
-     * Discrete-time First-Order Gauss-Markov (Ornstein-Uhlenbeck) process in 3D:
-     *   x_{k+1} = phi * x_k + sigma * sqrt(1 - phi^2) * w_k,  phi = exp(-dt / tau)
-     * where sigma is the stationary standard deviation (m) and tau is the correlation time constant (s).
+     * 3D Standard Wiener Process (Brownian Motion):
+     *   W(0) = 0,  dW = W(t + dt) - W(t) ~ N(0, dt * I_3)
      */
-    struct FirstOrderGaussMarkov {
-        double sigma{0.02};
-        double tau{10.0};
+    struct WienerProcess {
         Eigen::Vector3d state{Eigen::Vector3d::Zero()};
         std::normal_distribution<double> unitNormal{0.0, 1.0};
 
+        void reset() {
+            state.setZero();
+        }
+
+        auto increment(double dt, std::default_random_engine& rng) -> Eigen::Vector3d {
+            double clampedDt = std::max(0.0, dt);
+            if (clampedDt <= 0.0) {
+                return Eigen::Vector3d::Zero();
+            }
+            Eigen::Vector3d dW = std::sqrt(clampedDt) * Eigen::Vector3d{unitNormal(rng), unitNormal(rng), unitNormal(rng)};
+            state += dW;
+            return dW;
+        }
+    };
+
+    /**
+     * Discrete-time First-Order Gauss-Markov (Ornstein-Uhlenbeck) process in 3D:
+     *   dx_t = -(1 / tau) * x_t * dt + sigma * sqrt(2 / tau) * dW_t
+     * Discretized using Wiener process increments dW ~ N(0, dt * I_3):
+     *   x_{k+1} = phi * x_k + sigma * sqrt((1 - phi^2) / dt) * dW_k,  phi = exp(-dt / tau)
+     * where sigma is the stationary standard deviation (m) and tau is the correlation time constant (s).
+     */
+    struct FirstOrderGaussMarkov {
+        double sigma{0.01};
+        double tau{10.0};
+        Eigen::Vector3d state{Eigen::Vector3d::Zero()};
+        WienerProcess wiener;
+
         void reset(std::default_random_engine& rng, bool steadyState = true) {
+            wiener.reset();
             if (!steadyState || sigma <= 0.0) {
                 state.setZero();
                 return;
             }
-            state = sigma * Eigen::Vector3d{unitNormal(rng), unitNormal(rng), unitNormal(rng)};
+            state = sigma * Eigen::Vector3d{wiener.unitNormal(rng), wiener.unitNormal(rng), wiener.unitNormal(rng)};
         }
 
         auto step(double dt, std::default_random_engine& rng) -> Eigen::Vector3d const& {
@@ -48,18 +75,21 @@ namespace mrover {
                 return state;
             }
 
-            Eigen::Vector3d whiteNoise{unitNormal(rng), unitNormal(rng), unitNormal(rng)};
-
             if (tau <= 0.0) {
                 // Degenerates to uncorrelated white Gaussian noise
-                state = sigma * whiteNoise;
+                state = sigma * Eigen::Vector3d{wiener.unitNormal(rng), wiener.unitNormal(rng), wiener.unitNormal(rng)};
                 return state;
             }
 
             double clampedDt = std::max(0.0, dt);
+            if (clampedDt <= 0.0) {
+                return state;
+            }
+
+            Eigen::Vector3d dW = wiener.increment(clampedDt, rng);
             double phi = std::exp(-clampedDt / tau);
-            double drivingStd = sigma * std::sqrt(std::max(0.0, 1.0 - phi * phi));
-            state = phi * state + drivingStd * whiteNoise;
+            double wienerGain = sigma * std::sqrt(std::max(0.0, 1.0 - phi * phi) / clampedDt);
+            state = phi * state + wienerGain * dW;
             return state;
         }
     };
@@ -95,27 +125,27 @@ namespace mrover {
         double mGpsNoiseStd{0.02};
         double mGpsNoiseTau{10.0};
         double mAntennaBaselineM{0.2};
-        bool mSimulateMotion{false};
 
-        // State tracking
+        // State tracking (updated from /ground_truth)
         Eigen::Vector3d mPosEnu{0.0, 0.0, 0.0};
         Eigen::Quaterniond mQuat{1.0, 0.0, 0.0, 0.0};
+        Eigen::Vector3d mLinearVel{0.0, 0.0, 0.0};
         Eigen::Vector3d mAngularVel{0.0, 0.0, 0.0};
         Eigen::Vector3d mLinearAccel{0.0, 0.0, 9.81};
         bool mHasGroundTruth{false};
-        rclcpp::Time mStartTime;
-        rclcpp::Time mLastGpsTime;
+        std::optional<rclcpp::Time> mLastGroundTruthStamp;
+        std::optional<rclcpp::Time> mLastGpsTime;
 
         // Random Number Generators & Noise Processes
         std::default_random_engine mRng{std::random_device{}()};
         FirstOrderGaussMarkov mGpsNoiseProcess;
         std::normal_distribution<double> mGyroDist{0.0, 0.005};
+        std::normal_distribution<double> mAccelDist{0.0, 0.01};
 
         // Callbacks & Helpers
         void groundTruthCallback(nav_msgs::msg::Odometry::ConstSharedPtr const& msg);
         void publishGps();
         void publishImu();
-        void updateSyntheticMotion();
 
         [[nodiscard]] auto cartesianToGeodetic(Eigen::Vector3d const& cartesian) const -> Eigen::Vector3d;
         [[nodiscard]] auto makeNavSatFix(Eigen::Vector3d const& geodetic, std::string const& frameId, rclcpp::Time const& stamp) const -> sensor_msgs::msg::NavSatFix;

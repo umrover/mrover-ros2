@@ -14,7 +14,6 @@ namespace mrover {
         declare_parameter("gps_noise_std", 0.02);
         declare_parameter("gps_noise_tau", 10.0);
         declare_parameter("antenna_baseline_m", 0.2);
-        declare_parameter("simulate_motion", false);
 
         mRefLat = get_parameter("ref_lat").as_double();
         mRefLon = get_parameter("ref_lon").as_double();
@@ -25,7 +24,6 @@ namespace mrover {
         mGpsNoiseStd = get_parameter("gps_noise_std").as_double();
         mGpsNoiseTau = get_parameter("gps_noise_tau").as_double();
         mAntennaBaselineM = get_parameter("antenna_baseline_m").as_double();
-        mSimulateMotion = get_parameter("simulate_motion").as_bool();
 
         mGpsNoiseProcess.sigma = mGpsNoiseStd;
         mGpsNoiseProcess.tau = mGpsNoiseTau;
@@ -59,16 +57,12 @@ namespace mrover {
             std::chrono::duration_cast<std::chrono::nanoseconds>(imuPeriod),
             [this]() { publishImu(); });
 
-        mStartTime = get_clock()->now();
-        mLastGpsTime = mStartTime;
-
         RCLCPP_INFO(get_logger(),
                     "FakeSensorPublisher (C++) initialized. ref_lat=%.6f, ref_lon=%.6f, gps_rate=%.1f Hz, imu_rate=%.1f Hz, gps_noise_std=%.3f m, gps_noise_tau=%.1f s",
                     mRefLat, mRefLon, mGpsRateHz, mImuRateHz, mGpsNoiseStd, mGpsNoiseTau);
     }
 
     void FakeSensorPublisher::groundTruthCallback(nav_msgs::msg::Odometry::ConstSharedPtr const& msg) {
-        mHasGroundTruth = true;
         mPosEnu = {msg->pose.pose.position.x, msg->pose.pose.position.y, msg->pose.pose.position.z};
         mQuat = Eigen::Quaterniond{
             msg->pose.pose.orientation.w,
@@ -77,26 +71,29 @@ namespace mrover {
             msg->pose.pose.orientation.z}
                     .normalized();
 
+        Eigen::Vector3d linearVel{
+            msg->twist.twist.linear.x,
+            msg->twist.twist.linear.y,
+            msg->twist.twist.linear.z};
         mAngularVel = {
             msg->twist.twist.angular.x,
             msg->twist.twist.angular.y,
             msg->twist.twist.angular.z};
-    }
 
-    void FakeSensorPublisher::updateSyntheticMotion() {
-        if (mHasGroundTruth || !mSimulateMotion) return;
+        rclcpp::Time stamp{msg->header.stamp};
+        if (mHasGroundTruth && mLastGroundTruthStamp) {
+            double dt = (stamp - *mLastGroundTruthStamp).seconds();
+            if (dt > 1e-4) {
+                Eigen::Vector3d worldAccel = (linearVel - mLinearVel) / dt;
+                mLinearAccel = mQuat.inverse() * (worldAccel + Eigen::Vector3d{0.0, 0.0, 9.81});
+            }
+        } else {
+            mLinearAccel = mQuat.inverse() * Eigen::Vector3d{0.0, 0.0, 9.81};
+        }
 
-        double elapsed = (get_clock()->now() - mStartTime).seconds();
-        constexpr double radius = 5.0;
-        constexpr double angularSpeed = 0.2; // rad/s
-
-        double theta = angularSpeed * elapsed;
-        mPosEnu = {radius * std::cos(theta), radius * std::sin(theta), 0.0};
-
-        // Heading tangent to circle (theta + pi/2)
-        double yaw = theta + std::numbers::pi_v<double> / 2.0;
-        mQuat = Eigen::AngleAxisd(yaw, Eigen::Vector3d::UnitZ());
-        mAngularVel = {0.0, 0.0, angularSpeed};
+        mLinearVel = linearVel;
+        mLastGroundTruthStamp = stamp;
+        mHasGroundTruth = true;
     }
 
     auto FakeSensorPublisher::cartesianToGeodetic(Eigen::Vector3d const& cartesian) const -> Eigen::Vector3d {
@@ -139,9 +136,10 @@ namespace mrover {
     }
 
     void FakeSensorPublisher::publishGps() {
-        updateSyntheticMotion();
+        if (!mHasGroundTruth) return;
+
         auto now = get_clock()->now();
-        double dt = (now - mLastGpsTime).seconds();
+        double dt = mLastGpsTime ? (now - *mLastGpsTime).seconds() : 0.0;
         mLastGpsTime = now;
 
         Eigen::Vector3d const& noise = mGpsNoiseProcess.step(dt, mRng);
@@ -172,6 +170,8 @@ namespace mrover {
     }
 
     void FakeSensorPublisher::publishImu() {
+        if (!mHasGroundTruth) return;
+
         auto now = get_clock()->now();
 
         sensor_msgs::msg::Imu imuMsg;
@@ -198,11 +198,14 @@ namespace mrover {
         // 1. Calibrated IMU (/imu/data)
         mImuDataPub->publish(imuMsg);
 
-        // 2. Raw IMU (/imu/data_raw & /zed_imu/data_raw) with small noise on gyro
+        // 2. Raw IMU (/imu/data_raw & /zed_imu/data_raw) with sensor noise
         sensor_msgs::msg::Imu rawMsg = imuMsg;
         rawMsg.angular_velocity.x += mGyroDist(mRng);
         rawMsg.angular_velocity.y += mGyroDist(mRng);
         rawMsg.angular_velocity.z += mGyroDist(mRng);
+        rawMsg.linear_acceleration.x += mAccelDist(mRng);
+        rawMsg.linear_acceleration.y += mAccelDist(mRng);
+        rawMsg.linear_acceleration.z += mAccelDist(mRng);
 
         mImuRawPub->publish(rawMsg);
         mZedImuRawPub->publish(rawMsg);
