@@ -115,6 +115,7 @@ namespace mrover {
                 mZed.enablePositionalTracking(positionalTrackingParameters);
             }
 
+            // body tracking set up
             if (mBodyTrackingEnabled) {
                 if (!mDepthEnabled) {
                     RCLCPP_WARN(get_logger(), "Body tracking requires depth, disabling it");
@@ -127,7 +128,7 @@ namespace mrover {
 
                     sl::BodyTrackingParameters bodyParams;
                     bodyParams.detection_model = sl::BODY_TRACKING_MODEL::HUMAN_BODY_FAST;
-                    // BODY_18 is the smallest skeleton. It has no root orientation output, so consumers derive it from keypoints.
+                    // BODY_18 is the smallest skeleton. It has no root orientation output, so derive it from keypoints.
                     bodyParams.body_format = sl::BODY_FORMAT::BODY_18;
                     bodyParams.enable_tracking = true;
                     bodyParams.enable_body_fitting = false;
@@ -241,8 +242,9 @@ namespace mrover {
                 }
 
                 mLoopProfilerGrab.measureEvent("pose_tracking");
-
+                // body tracking module publishing
                 if (mBodyTrackingEnabled && mZed.retrieveBodies(mBodies, mBodyRuntimeParams) == sl::ERROR_CODE::SUCCESS) {
+                    // choose person with the highest detection confidence
                     sl::BodyData const* best = nullptr;
                     for (sl::BodyData const& body : mBodies.body_list) {
                         if (body.tracking_state == sl::OBJECT_TRACKING_STATE::OK && (!best || body.confidence > best->confidence)) {
@@ -250,6 +252,7 @@ namespace mrover {
                         }
                     }
 
+                    // construct message
                     mrover::msg::Body bodyMsg;
                     bodyMsg.header.stamp = grabTime;
                     bodyMsg.header.frame_id = std::format("{}_left_camera_frame", mDeviceName);
@@ -257,7 +260,8 @@ namespace mrover {
                     if (best) {
                         bodyMsg.id = best->id;
                         bodyMsg.confidence = best->confidence;
-
+                        
+                        // fill in 3 dimensional keypoints for t pose detection
                         bodyMsg.keypoints.reserve(best->keypoint.size());
                         for (sl::float3 const& kp : best->keypoint) {
                             geometry_msgs::msg::Point p;
@@ -267,6 +271,7 @@ namespace mrover {
                             bodyMsg.keypoints.push_back(p);
                         }
 
+                        // fill in 2 dimensional keypoints for drawing overlay
                         // keypoint_2d is in pixels of the grab resolution; normalize to [0, 1] so consumers don't
                         // depend on any image size (published image, stream resolution, client widget)
                         sl::Resolution const grabRes = mZedInfo.camera_configuration.resolution;

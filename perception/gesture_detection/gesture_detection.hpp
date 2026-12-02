@@ -23,6 +23,7 @@ namespace mrover {
 
         LoopProfiler mLoopProfiler;
 
+        // Subscribe to Zed Points
         rclcpp::Subscription<msg::Body>::SharedPtr mBodySub;
 
         // Joints + gesture state for the camera client to draw on the ZED stream

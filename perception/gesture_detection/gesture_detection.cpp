@@ -26,6 +26,7 @@ namespace mrover {
         mOverlayPub = create_publisher<msg::BodyOverlay>("/gesture_detection/body_overlay", rclcpp::QoS(1));
     }
 
+    // send body points over to teleop
     auto GestureRecognitionNode::publishOverlay(msg::Body const& body, double t) -> void {
         msg::BodyOverlay overlay;
         overlay.header = body.header;
@@ -57,11 +58,13 @@ namespace mrover {
         mOverlayPub->publish(overlay);
     }
 
+    // compute angle between two body parts
     auto GestureRecognitionNode::angleDeg(Eigen::Vector3d const& u, Eigen::Vector3d const& v) -> double {
         double const cos = u.dot(v) / (u.norm() * v.norm());
         return std::acos(std::clamp(cos, -1.0, 1.0)) * 180.0 / std::numbers::pi;
     }
 
+    // check if one joint is valid
     auto GestureRecognitionNode::jointValid(msg::Body const& body, std::size_t i) const -> bool {
         auto const& kp = body.keypoints;
         auto const& conf = body.keypoint_confidences;
@@ -70,20 +73,26 @@ namespace mrover {
                std::isfinite(kp[i].x) && std::isfinite(kp[i].y) && std::isfinite(kp[i].z);
     }
 
+    // check if all necessary joints for pose are above certain confidence and seen (not negative)
     auto GestureRecognitionNode::jointsValid(msg::Body const& body, std::initializer_list<std::size_t> joints) const -> bool {
         return std::ranges::all_of(joints, [&](std::size_t i) { return jointValid(body, i); });
     }
 
+    
     auto GestureRecognitionNode::isTPose(msg::Body const& body) -> bool {
+        // make sure all necessary joints for pose are valid
         if (!jointsValid(body, {L_HIP, R_HIP, NECK, L_SHOULDER, R_SHOULDER, L_ELBOW, R_ELBOW, L_WRIST, R_WRIST})) return false;
 
+        // convert to eigen vec 3d
         auto const& kp = body.keypoints;
         auto point = [&](std::size_t i) { return Eigen::Vector3d{kp[i].x, kp[i].y, kp[i].z}; };
 
+        // create points of interest
         Eigen::Vector3d const hipCenter = (point(L_HIP) + point(R_HIP)) / 2.0;
         Eigen::Vector3d const torsoUp = point(NECK) - hipCenter;
         Eigen::Vector3d const shoulderLine = point(L_SHOULDER) - point(R_SHOULDER); // right shoulder -> left
 
+        // create body parts and check if they form a tpose
         for (Arm const& arm: {Arm{L_SHOULDER, L_ELBOW, L_WRIST, shoulderLine},
                                 Arm{R_SHOULDER, R_ELBOW, R_WRIST, -shoulderLine}}) {
             Eigen::Vector3d const upperArm = point(arm.elbow) - point(arm.shoulder);
@@ -101,10 +110,13 @@ namespace mrover {
     }
 
     auto GestureRecognitionNode::poseCallback(msg::Body::ConstSharedPtr const& msg) -> void {
+        // grab cur time
         double const t = rclcpp::Time{msg->header.stamp}.seconds();
 
+        // detect initial tpose
         if (!mPoseDetected) {
             if (isTPose(*msg)) {
+                // start counting, once pose is held for HOLD_SECONDS start publishing astronaut pose
                 if (!mHoldStart) mHoldStart = t;
                 mLastSeen = t;
                 if (!mTriggered && t - *mHoldStart >= HOLD_SECONDS) {
@@ -112,14 +124,18 @@ namespace mrover {
                     RCLCPP_INFO_STREAM(get_logger(), "T-pose detected (held for " << HOLD_SECONDS << " seconds)");
                     mPoseDetected = true;
                 }
-            } else if (mHoldStart && t - mLastSeen > GRACE_PERIOD) {
+            } 
+            // wait for GRACE_PERIOD seconds before resetting detected time
+            else if (mHoldStart && t - mLastSeen > GRACE_PERIOD) {
                 if (mTriggered) {
                     RCLCPP_INFO_STREAM(get_logger(), "T-pose released");
                 }
                 mHoldStart.reset();
                 mTriggered = false;
             }
-        } else {
+        }
+        // publish astronaut location
+        else {
             // Publish the ZED body centroid in the camera frame, stamped with the image time.
             // Orientation is identity (aligned with the camera frame) and carries no meaning: only position is tracked.
             if (msg->detected) {
@@ -127,7 +143,7 @@ namespace mrover {
                 SE3Conversions::pushToTfTree(tf_broadcaster, "astronaut", msg->header.frame_id, person, msg->header.stamp);
             }
         }
-
+        // publish 2d body points for teleop
         publishOverlay(*msg, t);
     }
 } // namespace mrover
