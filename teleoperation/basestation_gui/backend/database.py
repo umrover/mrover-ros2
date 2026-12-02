@@ -76,6 +76,7 @@ def init_waypoints_db():
                 ("Mallet", None, 2, 0.0, 0.0, 0, 1),
                 ("Water Bottle", None, 3, 0.0, 0.0, 0, 1),
                 ("Rock Pick", None, 4, 0.0, 0.0, 0, 1),
+                ("Reverse", None, 5, 0.0, 0.0, 0, 1),
             ]
             cursor.executemany(
                 """
