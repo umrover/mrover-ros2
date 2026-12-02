@@ -295,6 +295,10 @@ if (MROVER_SIMULATOR)
     target_include_directories(simulator SYSTEM PRIVATE ${BULLET_INCLUDE_DIRS} ${OPENCV_INCLUDE_DIRS})
 endif ()
 
+mrover_add_node(simulator_publisher simulator/simulator.publisher.cpp)
+ament_target_dependencies(simulator_publisher rclcpp nav_msgs sensor_msgs geometry_msgs)
+target_link_libraries(simulator_publisher lie Eigen3::Eigen)
+
 
 # Localization
 
