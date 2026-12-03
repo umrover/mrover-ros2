@@ -12,6 +12,7 @@
 #include <QDoubleSpinBox>
 #include <vector>
 #include <mutex>
+#include <QMessageBox>
 #include <optional>
 #include <sensor_msgs/msg/nav_sat_fix.hpp>
 #include <mrover/msg/fix_status.hpp>
@@ -104,67 +105,76 @@ auto main(int argc, char** argv) -> int {
         qWarning() << "No valid GPS fix received; enter coordinates manually.";
     }
 
-    auto* buttons = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    QObject::connect(buttons, &QDialogButtonBox::accepted,
-                     &dialog, &QDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected,
-                     &dialog, &QDialog::reject);
+   auto* buttons = new QDialogButtonBox(
+    QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+
+QObject::connect(buttons, &QDialogButtonBox::accepted,
+                 &dialog, [&dialog, &tags, site]() {
+    const QString name = site->text().trimmed();
+
+    const bool duplicate = std::any_of(
+        tags.begin(), tags.end(),
+        [&name](SiteTag const& tag) {
+            return tag.name.trimmed().compare(name, Qt::CaseInsensitive) == 0;
+        });
+
+    if (name.isEmpty() || duplicate) {
+        QMessageBox::warning(
+            &dialog,
+            "Invalid site tag",
+            name.isEmpty()
+                ? "Enter a site name."
+                : "A tag with this name already exists.");
+        return;
+    }
+
+    dialog.accept();
+});
+
+QObject::connect(buttons, &QDialogButtonBox::rejected,
+                 &dialog, &QDialog::reject);
 
 
-    auto* layout = new QVBoxLayout(&dialog);
-    layout->addLayout(form);
-    layout->addWidget(buttons);
+auto* layout = new QVBoxLayout(&dialog);
+layout->addLayout(form);
+layout->addWidget(buttons);
 
-    if (dialog.exec() == QDialog::Accepted) {
-        tags.push_back(SiteTag{
-        site->text(),
+if (dialog.exec() == QDialog::Accepted) {
+    tags.push_back(SiteTag{
+        site->text().trimmed(),
         latitude->value(),
         longitude->value()
     });
-    }
+}
 };
 
-auto writeDataToFile = [&tags]() {
-    QDir siteDir(QString::fromUtf8(MROVER_SOURCE_DIR)
-             + "/teleoperation/camera_client/site");
+auto writeDataToFile = [&tags](QWidget* parent) {
+    QString filePath = QFileDialog::getSaveFileName(
+        parent,
+        "Export Site Data",
+        QDir::homePath() + "/site_tags.csv",
+        "CSV files (*.csv)");
 
-    if (!siteDir.exists() && !siteDir.mkpath(".")) {
-        qWarning() << "Could not create site folder:" << siteDir.path();
-        return;
+    if (filePath.isEmpty()) {
+        return; // User cancelled the dialog
     }
 
-    QFile file(siteDir.filePath("site_tags.csv"));
-
-    
+    QFile file(filePath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qWarning() << "Could not write site_tags.csv:" << file.errorString();
+        qWarning() << "Could not write site tags:" << file.errorString();
         return;
     }
 
-    QTextStream out(&file);
-    out << "site,latitude,longitude\n";
-
-    for (auto const& tag : tags) {
-        QString escapedName = tag.name;
-        escapedName.replace("\"", "\"\"");
-
-        out << "\"" << escapedName << "\","
-            << tag.latitude << ","
-            << tag.longitude << "\n";
-    }
-
-    qDebug() << "Saved site tags to" << file.fileName();
 };
 
 QObject::connect(exportSiteTagsAction, &QAction::triggered,
-                 mainWindow.get(), [writeDataToFile] {
-                     writeDataToFile();
+                 mainWindow.get(), [writeDataToFile, parent = mainWindow.get()] {
+                     writeDataToFile(parent);
                  });
 
 QObject::connect(exportSiteTagsActionSide, &QAction::triggered,
-                 secondWindow.get(), [writeDataToFile] {
-                     writeDataToFile();
+                 secondWindow.get(), [writeDataToFile, parent = secondWindow.get()] {
+                     writeDataToFile(parent);
                  });
 
 QObject::connect(attributeSiteAction, &QAction::triggered,
