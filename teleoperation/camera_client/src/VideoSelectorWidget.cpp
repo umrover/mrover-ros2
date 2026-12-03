@@ -1,4 +1,10 @@
 #include "VideoSelectorWidget.hpp"
+#include "MoveCameraPopup.hpp"
+#include <qdebug.h>
+#include <qglobal.h>
+#include <qicon.h>
+#include <qpushbutton.h>
+#include <qsharedpointer.h>
 
 namespace mrover {
 
@@ -15,13 +21,14 @@ namespace mrover {
                        QIcon::hasThemeIcon("camera-photo-symbolic"));
     }
 
-    auto VideoSelectorWidget::addCamera(std::string const& name, CameraCallbacks callbacks) -> void {
+    auto VideoSelectorWidget::addCamera(std::string const& name, std::string const& pipeline, CameraCallbacks callbacks) -> void {
         if (mSelectors.contains(name)) {
             qDebug() << "Selector with name" << QString::fromStdString(name) << "already exists.";
             return;
         }
 
         Selector selector{};
+        selector.pipeline = pipeline;
         selector.widget = new QWidget(this);
         selector.layout = new QHBoxLayout(selector.widget);
         selector.widget->setLayout(selector.layout);
@@ -35,6 +42,7 @@ namespace mrover {
         createScreenshotButton(selector, callbacks);
         createRotateButton(selector, callbacks);
         createScaleSlider(selector, callbacks);
+        createNewWindowButton(selector, name, callbacks);
 
         mSelectors.emplace(name, selector);
 
@@ -134,6 +142,45 @@ namespace mrover {
         });
 
         selector.layout->addWidget(selector.rotateButton);
+    }
+
+    auto VideoSelectorWidget::createNewWindowButton(Selector& selector, std::string const& cameraName, CameraCallbacks const& callbacks) -> void {
+        if (mUsingIcons && QIcon::hasThemeIcon("window-new")) { //QIcon::ThemeIcon::WindowNew
+            selector.newWindowButton = new QPushButton(QIcon::fromTheme("window-new"), QString(), selector.widget);
+        } else {
+            selector.newWindowButton = new QPushButton("Move", selector.widget);
+        }
+
+        selector.layout->addWidget(selector.newWindowButton);
+
+        connect(selector.newWindowButton, &QPushButton::clicked, this, [this, cameraName, callbacks, selector]() {
+            openNewWindowPopup(cameraName, selector.pipeline, callbacks);
+        });
+    }
+
+    void VideoSelectorWidget::openNewWindowPopup(std::string const& cameraName, std::string const& pipeline, CameraCallbacks const& callbacks) {
+        auto* popup = new MoveCameraPopup(cameraName, pipeline, this); // TODO check for memory leak
+
+        auto deleteCallback = callbacks.onDelete;
+        connect(popup, &MoveCameraPopup::pressed, this, [deleteCallback, this, cameraName](std::string const& name) {
+            if (deleteCallback) {
+                deleteCallback();
+
+                auto curr_selector = mSelectors.find(name);
+                if (curr_selector != mSelectors.end()) {
+                    mSelectorsLayout->removeWidget(curr_selector->second.widget);
+                    mSelectors.erase(curr_selector);
+                    curr_selector->second.widget->deleteLater();
+                    qDebug() << "Deleted VideoSelectorWidget for camera " << QString::fromStdString(cameraName);
+                } else {
+                    qDebug() << "Failed to delete VideoSelectorWidget for camera " << QString::fromStdString(cameraName);
+                }
+            } else {
+                qDebug() << "Failed to find delete callback for camera " << QString::fromStdString(cameraName);
+            }
+        });
+
+        popup->open();
     }
 
 } // namespace mrover
