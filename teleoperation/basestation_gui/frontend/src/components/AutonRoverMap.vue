@@ -14,11 +14,14 @@
         :attribution="attribution"
         :options="online ? onlineTileOptions : offlineTileOptions"
       />
+      <template v-if="heatmap">
       <l-image-overlay
-        v-if="heatmap"
-        :url="overlay"
-        :bounds="overlayBounds"
+        v-for="overlay in overlays"
+        :key="overlay.url"
+        :url="overlay.url"
+        :bounds="overlay.bounds"
       />
+    </template>
       <l-marker ref="roverRef" :lat-lng="odomLatLng" :icon="locationIcon" />
       <l-marker
         ref="basestationRef"
@@ -133,8 +136,7 @@ const {
   zoomLevels,
   setZoom,
   getMap,
-  overlay,
-  overlayBounds,
+  overlays,
   heatmap
 } = useRoverMap({
   maxOdomCount: 100000000,
