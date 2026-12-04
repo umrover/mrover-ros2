@@ -16,7 +16,7 @@ class CourseComplete(Leaf):
         return Status.FAILURE
 
 class HoldDone(Leaf):
-    def __init(self, node, ctx):
+    def __init__(self, node, ctx):
         super().__init__(node, ctx, "Hold Done")
 
     def update(self) -> Status:

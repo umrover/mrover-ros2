@@ -81,5 +81,5 @@ def check_conditions_tree(node, ctx : Context) -> py_trees.behaviour.Behaviour:
         ]
     )
 
-    return check_conditions
+    return drive
 
