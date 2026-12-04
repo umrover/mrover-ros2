@@ -11,7 +11,7 @@
       </div>
       <div class="astro component-header flex-col items-align justify-center">
         <h4>
-          <span class="flex-col gap-1 px-1">
+          <span class="flex-col gap-1 px-5">
             Astronaut
           </span>
         </h4>
@@ -31,7 +31,10 @@
         </div>
       </div>
     </div>
-
+  </div>
+  <span>Command last entered: {{ timestamp }}</span>
+  <div class="box h-full">
+    <div class="flex-col w-full cmd">{{ command }}</div>
   </div>
 </template>
 
@@ -44,6 +47,8 @@ import { ref } from 'vue';
 const modal = useModal()
 const astroAudioEnabled = ref(true)
 const baseMicrophoneEnabled = ref(false)
+const timestamp = ref("Never")
+const command = ref("")
 
 const { data } = useControllerMessage({
   topic: 'drive',
@@ -69,4 +74,22 @@ const { data } = useControllerMessage({
   padding-top: 12px;
 }
 
+.box {
+  position: relative;
+  display: flex;
+  height: 70px;
+  border-color: lightgray;
+  border-radius: 10px;
+  border-width: 2px;
+}
+
+.cmd {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: gray;
+}
 </style>

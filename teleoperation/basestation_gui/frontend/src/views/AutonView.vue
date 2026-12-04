@@ -16,13 +16,13 @@
         <div class="nav_status island p-2 rounded h-full flex">
           <NavigationStatus />
         </div>
-        <div class="drive_status island p-2 rounded mt-2">
+        <div class="island p-2 rounded mt-2">
           <DriveStatusIndicator />
         </div>
-        <div class="drive_status island p-2 rounded h-full mt-2">
+        <div class="island p-2 rounded mt-2">
           <PayloadStatusIndicator />
         </div>
-        <div class="drive_status island p-2 rounded h-full mt-2">
+        <div class="island p-2 rounded h-full mt-2">
           <AstronautStream />
         </div>
       </div>
@@ -122,6 +122,11 @@ const teleopEnabledCheck = ref(false)
 }
 
 .drive_status {
+  min-height: clamp(15px, 5vw, 100px);
+}
+
+.astro_status {
   min-height: clamp(70px, 5vw, 100px);
 }
+
 </style>
