@@ -4,6 +4,7 @@ from navigation.context import Context
 from navigation.state import off_check
 from navigation.behavior_tree.behavior_tree import Leaf
 from navigation.route_finder.check_conditions import StopRover
+from navigation.route_finder.backup import backup
 
 class CourseComplete(Leaf):
     def __init__(self, node, ctx):
@@ -21,13 +22,15 @@ class HoldDone(Leaf):
     def update(self) -> Status:
         return Status.RUNNING
 
+
+
 def drive(node, ctx : Context) -> py_trees.behaviour.Behaviour:
 
     drive_sequence = py_trees.composites.Sequence(
         name="Drive (Sequence)",
         memory=True,
         children=[
-            #backup(node, ctx),
+            backup(node, ctx),
             #prepare_waypoint(node, ctx),
             #waypoint(node, ctx),
             #finish_waypoint(node,ctx),
