@@ -11,7 +11,7 @@ from .context import Context
 import rclpy
 from .context import Context
 from navigation.astar import AStar, SpiralEnd, NoPath, OutOfBounds
-from navigation.coordinate_utils import segment_path, is_high_cost_point, d_calc, cartesian_to_ij
+from navigation.coordinate_utils import segment_path, segment_global_path, is_high_cost_point, d_calc, cartesian_to_ij
 from navigation.trajectory import Trajectory, SearchTrajectory
 from typing import Optional
 from rclpy.publisher import Publisher
@@ -36,6 +36,8 @@ class WaypointState(State):
     waypoint_traj: Trajectory
     prev_target_pos_in_map: Optional[np.ndarray] = None
     is_recovering: bool = False
+    global_a_star: bool = True
+    use_global_data: bool = True
     time_no_search_wait: Optional[Time] = None
     time_begin: Time
     start_time: Time
@@ -127,9 +129,12 @@ class WaypointState(State):
         if self.waypoint_traj.empty() or self.waypoint_traj.done():
             self.waypoint_traj.clear()
             context.node.get_logger().info("Generating segmented path")
-            self.waypoint_traj = segment_path(
-                context=context, dest=context.course.current_waypoint_pose_in_map().translation()[0:2]
-            )
+            if(not self.global_a_star):
+                self.waypoint_traj = segment_path(
+                    context=context, dest=context.course.current_waypoint_pose_in_map().translation()[0:2]
+                )
+            else:
+                self.waypoint_traj = segment_global_path(context, self.astar.generate_trajectory(context.course.current_waypoint_pose_in_map().translation()[0:2], True))
             self.display_markers(context=context)
             return self
 
@@ -165,7 +170,7 @@ class WaypointState(State):
         if self.astar_traj.empty():
             self.display_markers(context=context)
             try:
-                self.astar_traj = self.astar.generate_trajectory(self.waypoint_traj.get_current_point())
+                self.astar_traj = self.astar.generate_trajectory(self.waypoint_traj.get_current_point(), False, self.use_global_data)
                 self.astar_traj = smoothing(self.astar_traj, context, self.USE_RELAXATION, self.USE_INTERPOLATION)
             except Exception as e:
                 context.node.get_logger().info(str(e))
