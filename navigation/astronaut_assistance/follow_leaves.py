@@ -1,4 +1,5 @@
 import typing
+import time
 import py_trees
 from py_trees.common import Status, Access
 from py_trees.trees import BehaviourTree
@@ -18,11 +19,11 @@ class ShouldntHavePick(Leaf):
         super().__init__(name=name)
 
     def setup(self, **kwargs: typing.Any) -> None:
-        self.bb = self.attach_blackboard_client()
-        self.bb.register_key("/pick/should_have", Access.READ)
+        self.bb = self.attach_blackboard_client(namespace="pick")
+        self.bb.register_key("should_have", Access.READ)
 
     def update(self) -> Status:
-        return Status.SUCCESS if self.bb.pick.should_have == False else Status.FAILURE
+        return Status.SUCCESS if self.bb.should_have == False else Status.FAILURE
 
 
 class HoldingPick(Leaf):
@@ -32,9 +33,43 @@ class HoldingPick(Leaf):
         super().__init__(name=name)
 
     def setup(self, **kwargs: typing.Any) -> None:
-        self.bb = self.attach_blackboard_client()
-        self.bb.register_key("/pick/holding", Access.READ)
+        self.bb = self.attach_blackboard_client(namespace="pick")
+        self.bb.register_key("holding", Access.READ)
 
     def update(self) -> Status:
-        return Status.SUCCESS if self.bb.pick.holdign == True else Status.FAILURE
+        return Status.SUCCESS if self.bb.holding == True else Status.FAILURE
+
+
+class AstronautVisible(Leaf):
+    bb: Client
+
+    def __init__(self, name: str = "Currently seeing astronaut?") -> None:
+        super().__init__(name)
+
+    def setup(self, **kwargs: typing.Any) -> None:
+        self.bb = self.attach_blackboard_client(namespace="astro")
+        self.bb.register_key("visible", Access.READ)
+
+    def update(self) -> Status:
+        return Status.SUCCESS if self.bb.visible == True else Status.FAILURE
+
+
+class WithinAstroThres(Leaf):
+    bb: Client
+
+    def __init__(self, name: str = "Within threshold of astronaut?") -> None:
+        super().__init__(name)
+
+    def setup(self, **kwargs: typing.Any) -> None:
+        self.bb = self.attach_blackboard_client(namespace="astro")
+        self.bb.register_key("distance", Access.READ)
+        self.bb.register_key("dist_thres", Access.READ)
+
+    def update(self) -> Status:
+        return Status.SUCCESS if self.bb.distance < self.bb.dist_thre else Status.FAILURE
+
+
+
+
+
 

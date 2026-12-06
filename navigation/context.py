@@ -24,7 +24,7 @@ from mrover.srv import MoveCostMap, DilateCostMap, EnableAuton, ToggleObjectDete
 from nav_msgs.msg import Path, OccupancyGrid
 from visualization_msgs.msg import Marker
 from std_srvs.srv import SetBool
-from rclpy import Parameter
+from rclpy.parameter import Parameter
 from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.publisher import Publisher

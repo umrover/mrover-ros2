@@ -46,11 +46,11 @@ class CheckState(Leaf):
 
 class Stop(Leaf):
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str = "Stop") -> None:
         super().__init__(name=name)
 
     def update(self) -> Status:
-        self.ctx.rover.send_drive_command(Twist())
+        self.ctx.rover.send_drive_command(Twist()) # TODO: check if this is the right command
         return Status.SUCCESS
 
 
@@ -74,4 +74,24 @@ class SwapBranch(Leaf):
         self.bb.state_on_success = self.old
         self.bb.current_command = self.new
         return Status.RUNNING # Don't know if there's another Status this should return instead
+
+
+
+class SyncBlackboard(Leaf):
+    bb: Client
+
+    def __init__(self, name: str = "Sync Blackboard") -> None:
+        super().__init__(name=name)
+
+    def setup(self, **kwargs: typing.Any) -> None:
+        self.bb = self.attach_blackboard_client()
+        self.bb.register_key(key="current_command", access=Access.WRITE)
+        self.bb.register_key(key="current_state", access=Access.WRITE)
+        self.bb.register_key(key="/pick/holding", access=Access.WRITE)
+        self.bb.register_key(key="/astro/visible", access=Access.WRITE)
+        self.bb.register_key(key="/astro/distance", access=Access.WRITE)
+
+    def update(self) -> Status:
+        return Status.SUCCESS if self.bb.current_state == self.state else Status.FAILURE
+
 
