@@ -1,4 +1,4 @@
-<template>
+ <template>
   <div
     class="h-full flex flex-col cursor-pointer select-none"
     @click="modal.show()"
