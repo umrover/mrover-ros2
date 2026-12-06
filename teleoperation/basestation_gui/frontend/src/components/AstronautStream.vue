@@ -39,21 +39,15 @@
 </template>
 
 <script lang="ts" setup>
-import { useControllerMessage } from '@/composables/useControllerState'
-import { useModal } from '@/composables/useModal'
+// import { useControllerMessage } from '@/composables/useControllerState'
+// import { useModal } from '@/composables/useModal'
 import { formatNumber } from '@/utils/formatNumber';
 import { ref } from 'vue';
 
-const modal = useModal()
 const astroAudioEnabled = ref(true)
 const baseMicrophoneEnabled = ref(false)
 const timestamp = ref("Never")
 const command = ref("")
-
-const { data } = useControllerMessage({
-  topic: 'drive',
-  messageType: 'drive_state',
-})
 
 </script>
 
