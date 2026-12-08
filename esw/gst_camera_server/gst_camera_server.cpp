@@ -1,6 +1,8 @@
 #include "gst_camera_server.hpp"
 #include "gst_utils.hpp"
 
+#include <algorithm>
+
 namespace mrover {
 
     using namespace std::string_view_literals;
@@ -99,13 +101,24 @@ namespace mrover {
                     break;
                 }
             }
+            auto const fps = std::max<std::uint16_t>(imageFramerate, 1);
             switch (mCodec) {
                 // TODO (owen): ADD MORE FLEXIBILITY FOR ENCODING PROPERTIES
                 // https://docs.nvidia.com/metropolis/deepstream/7.1/text/DS_plugin_gst-nvvideo4linux2.html#encoder
                 case gst::video::Codec::H265: {
+                    auto const vbvSize = std::max<std::uint64_t>(mBitrate / fps, 33333);
                     pipeline.pushBack("nvv4l2h265enc",
                                       gst::addProperty("bitrate", mBitrate),
-                                      gst::addProperty("insert-sps-pps", true));
+                                      gst::addProperty("iframeinterval", fps),
+                                      gst::addProperty("vbv-size", vbvSize),
+                                      gst::addProperty("insert-sps-pps", true),
+                                      gst::addProperty("control-rate", "constant_bitrate"),
+                                      gst::addProperty("profile", "Main"),
+                                      gst::addProperty("num-B-Frames", 0),
+                                      gst::addProperty("ratecontrol-enable", true),
+                                      gst::addProperty("preset-level", "UltraFastPreset"),
+                                      gst::addProperty("EnableTwopassCBR", false),
+                                      gst::addProperty("maxperf-enable", true));
                     pipeline.pushBack("h265parse");
                     break;
                 }
@@ -148,10 +161,19 @@ namespace mrover {
                 }
             }
             pipeline.pushBack(gst::video::createDefaultEncoder(mCodec));
-            if (mCodec == gst::video::Codec::H264) {
+            auto const bitrateKbps = std::max<std::uint64_t>(mBitrate / 1000, 1);
+            auto const fps = std::max<std::uint16_t>(imageFramerate, 1);
+            if (mCodec == gst::video::Codec::H265) {
                 pipeline.addPropsToElement(pipeline.size() - 1,
                                            gst::addProperty("tune", "zerolatency"),
-                                           gst::addProperty("bitrate", mBitrate),
+                                           gst::addProperty("speed-preset", "ultrafast"),
+                                           gst::addProperty("bitrate", std::min<std::uint64_t>(bitrateKbps, 102400)),
+                                           gst::addProperty("key-int-max", fps),
+                                           gst::addProperty("name", "encoder"));
+            } else if (mCodec == gst::video::Codec::H264) {
+                pipeline.addPropsToElement(pipeline.size() - 1,
+                                           gst::addProperty("tune", "zerolatency"),
+                                           gst::addProperty("bitrate", bitrateKbps),
                                            gst::addProperty("name", "encoder"));
             }
         }

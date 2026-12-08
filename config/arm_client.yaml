@@ -20,4 +20,4 @@ camera_client:
     auton:
       cameras:
         - "zed_main"
-    rtp_jitter_ms: 50
+    rtp_jitter_ms: 100

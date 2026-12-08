@@ -10,7 +10,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -27,7 +27,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -44,7 +44,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -61,7 +61,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -78,7 +78,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -95,7 +95,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -112,7 +112,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -129,7 +129,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -146,7 +146,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: YUYV
@@ -162,7 +162,7 @@
         width: 1280
         height: 720
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: ABGR32
@@ -178,7 +178,7 @@
         width: 1280
         height: 720
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: ABGR32
@@ -194,7 +194,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: ABGR32
@@ -210,7 +210,7 @@
         width: 640
         height: 480
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: ABGR32
@@ -226,7 +226,7 @@
         width: 1280
         height: 720
         framerate: 15
-        codec: H265
+        codec: H264
         bitrate: 1000000
       image_capture:
         pixel_format: ABGR32
