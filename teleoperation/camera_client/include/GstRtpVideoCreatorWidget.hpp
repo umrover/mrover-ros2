@@ -31,11 +31,6 @@ namespace mrover {
 
         std::string caps = std::format("application/x-rtp,media=video,encoding-name={},payload=96,clock-rate=90000", encoding);
 
-        if (codec == gst::video::Codec::H265) {
-            return std::format("udpsrc port={} ! {} ! rtpjitterbuffer latency={} ! {} wait-for-keyframe=true ! {},alignment=au ! decodebin3",
-                               port, caps, rtpJitter.count(), getRtpDepayloader(codec), getMediaType(codec));
-        }
-
         return std::format("udpsrc port={} ! {} ! rtpjitterbuffer latency={} ! {} ! decodebin3", port, caps, rtpJitter.count(), getRtpDepayloader(codec));
     }
 

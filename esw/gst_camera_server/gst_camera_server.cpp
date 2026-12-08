@@ -110,15 +110,10 @@ namespace mrover {
                     pipeline.pushBack("nvv4l2h265enc",
                                       gst::addProperty("bitrate", mBitrate),
                                       gst::addProperty("iframeinterval", fps),
+                                      gst::addProperty("idrinterval", fps),
                                       gst::addProperty("vbv-size", vbvSize),
                                       gst::addProperty("insert-sps-pps", true),
-                                      gst::addProperty("control-rate", "constant_bitrate"),
-                                      gst::addProperty("profile", "Main"),
-                                      gst::addProperty("num-B-Frames", 0),
-                                      gst::addProperty("ratecontrol-enable", true),
-                                      gst::addProperty("preset-level", "UltraFastPreset"),
-                                      gst::addProperty("EnableTwopassCBR", false),
-                                      gst::addProperty("maxperf-enable", true));
+                                      gst::addProperty("control-rate", "constant_bitrate"));
                     pipeline.pushBack("h265parse");
                     break;
                 }
