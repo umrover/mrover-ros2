@@ -3,7 +3,7 @@
 import py_trees
 from py_trees import decorators
 from py_trees.composites import Sequence, Selector
-from navigation.astronaut_assistance import stay_leaves, general_leaves, follow_leaves
+from navigation.astronaut_assistance import stay_leaves, give_leaves, general_leaves, follow_leaves
 from navigation.behavior_tree.behavior_tree import Leaf
 from navigation.astronaut_assistance.astronaut_assistance import Command
 
@@ -58,6 +58,21 @@ def build_stay_subtree() -> py_trees.behaviour.Behaviour:
     return stay_root
 
 
+def build_give_subtree() -> py_trees.behaviour.Behaviour:
+    """
+    Returns the root of the give command subtree
+    """
+
+    checkCmd: Leaf = general_leaves.CheckState("Give State?", Command.GIVE)
+
+    stop = general_leaves.Stop()
+    holdingPick = give_leaves.HoldingPick()
+    dropPick = give_leaves.DropPick()
+
+    drop: Sequence = Sequence("Drop", False, [stop, holdingPick, dropPick])
+    give_root: Sequence = Sequence("Give", False, [checkCmd, drop])
+
+    return give_root
 
 
 def build_aa_tree() -> py_trees.behaviour.Behaviour:
@@ -70,7 +85,8 @@ def build_aa_tree() -> py_trees.behaviour.Behaviour:
     run: Selector = Selector("Run", False)
     run.add_children([ # TODO: Add more subtrees later
         build_follow_subtree(),
-        build_stay_subtree()
+        build_stay_subtree(),
+        build_give_subtree()
     ])
     root: Sequence = Sequence("Astronaut Assistance", False, [sync, run])
 
