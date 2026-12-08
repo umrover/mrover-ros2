@@ -33,8 +33,6 @@ def generate_launch_description():
         "ee1_streamer",
         "ee2_streamer",
         "ee3_streamer",
-        "ee4_streamer",
-        "ee5_streamer",
     ]
 
     cam_composable_nodes = [
@@ -48,8 +46,8 @@ def generate_launch_description():
         for name in cameras
     ]
 
-    cam_container = ComposableNodeContainer(
-        name="webcam_streamer_container",
+    arm_cam_container = ComposableNodeContainer(
+        name="arm_webcam_streamer_container",
         namespace="",
         package="rclcpp_components",
         executable="component_container_mt",
@@ -63,4 +61,4 @@ def generate_launch_description():
         )
     )
 
-    return LaunchDescription([launch_include_jetson_base, arm_hw_bridge_node, cam_container, launch_localization])
+    return LaunchDescription([launch_include_jetson_base, arm_hw_bridge_node, arm_cam_container, launch_localization])

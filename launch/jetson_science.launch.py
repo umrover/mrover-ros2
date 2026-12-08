@@ -49,7 +49,7 @@ def generate_launch_description():
     ]
 
     cam_container = ComposableNodeContainer(
-        name="webcam_streamer_container",
+        name="science_webcam_streamer_container",
         namespace="",
         package="rclcpp_components",
         executable="component_container_mt",
