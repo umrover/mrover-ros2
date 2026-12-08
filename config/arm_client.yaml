@@ -4,17 +4,16 @@ camera_client:
     arm:
       cameras:
         # main
-        - "ee1_cam_main"
-        - "ee2_cam_main"
-        - "zed_main"
-        - "ee3_cam_main"
+        - "ee1_cam"
+        - "ee2_cam"
+        - "ee3_cam"
+        - "zed"
 
         # secondary
-        - "mob_left_cam_second"
-        - "mob_right_cam_second"
-        - "gps_left_cam_second"
-        - "gps_right_cam_second"
-        - "zed_mini_second"
+        - "mob_left_cam"
+        - "mob_right_cam"
+        - "gps_left_cam"
+        - "gps_right_cam"
     science:
       cameras:
         - "zed_main"
