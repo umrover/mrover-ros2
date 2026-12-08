@@ -182,8 +182,6 @@ if (BUILD_TESTING)
     set(ament_cmake_cpplint_FOUND TRUE)
     ament_lint_auto_find_test_dependencies()
 
-    # to add gtest unit test, use mrover_add_node_gtest and give it the test
-    # sources and node sources
     # to add a pytest unit test, use ament_add_pytest_test and pass it a
     # directory with your tests
 endif ()
@@ -477,9 +475,6 @@ mrover_add_node(camera_client teleoperation/camera_client/*.*pp teleoperation/ca
 target_include_directories(camera_client PRIVATE teleoperation/camera_client/include)
 target_link_libraries(camera_client gst_utils Qt6::Widgets Qt6::Multimedia Qt6::MultimediaWidgets opencv_core opencv_imgcodecs)
 ament_target_dependencies(camera_client rclcpp std_srvs sensor_msgs)
-target_compile_definitions(camera_client PRIVATE
-    MROVER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-)
 set_target_properties(camera_client PROPERTIES
     AUTOMOC ON
     AUTORCC ON
