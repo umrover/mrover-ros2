@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <cmath>
 #include <vector>
 #include <mutex>
 #include <QMessageBox>
@@ -123,7 +124,7 @@ auto main(int argc, char** argv) -> int {
     QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
 
 QObject::connect(buttons, &QDialogButtonBox::accepted,
-                 &dialog, [&dialog, &tags, site]() {
+                 &dialog, [&dialog, &tags, site, latitude, longitude]() {
     const QString name = site->text().trimmed();
 
     const bool duplicate = std::any_of(
@@ -132,18 +133,39 @@ QObject::connect(buttons, &QDialogButtonBox::accepted,
             return tag.name.trimmed().compare(name, Qt::CaseInsensitive) == 0;
         });
 
+    const auto roundedCoordinate = [](double coordinate) {
+        return std::llround(coordinate * 10'000'000.0);
+    };
+    const bool duplicateCoordinates = std::any_of(
+        tags.begin(), tags.end(),
+        [&latitude, &longitude, &roundedCoordinate](SiteTag const& tag) {
+            return roundedCoordinate(tag.latitude) == roundedCoordinate(latitude->value()) &&
+                   roundedCoordinate(tag.longitude) == roundedCoordinate(longitude->value());
+        });
+
     const bool isDefaultName =
     name.compare("<no site>", Qt::CaseInsensitive) == 0;
 
-    if (name.isEmpty() || isDefaultName || duplicate) {
+    if (name.isEmpty() || isDefaultName || duplicate || duplicateCoordinates) {
+        QString message;
+        if (name.isEmpty() || isDefaultName) {
+            message = "Enter a site name other than <no site>.";
+        } 
+        
+        else if (duplicate) {
+            message = "A tag with this name already exists.";
+        } 
+        
+        else {
+            message = "A tag with these coordinates already exists.";
+        }
+
         QMessageBox::warning(
-        &dialog,
-        "Invalid site tag",
-        name.isEmpty() || isDefaultName
-            ? "Enter a site name other than <no site>."
-            : "A tag with this name already exists.");
-    return;
-    }   
+            &dialog,
+            "Invalid site tag",
+            message);
+        return;
+    }
 
     dialog.accept();
 });
