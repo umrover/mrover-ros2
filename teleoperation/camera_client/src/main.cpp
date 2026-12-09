@@ -38,6 +38,20 @@ auto main(int argc, char** argv) -> int {
     auto* attributeSiteActionSide = siteToolbarSide->addAction("Attribute site");
     auto* exportSiteTagsActionSide = siteToolbarSide->addAction("Export Site Data");
 
+    QObject::connect(mainWindow.get(),
+                 &mrover::CameraClientMainWindow::cameraConfigChanged,
+                 mainWindow.get(),
+                 [siteToolbar](std::string const& config) {
+                     siteToolbar->setVisible(config == "science");
+                 });
+
+    QObject::connect(secondWindow.get(),
+                    &mrover::CameraClientMainWindow::cameraConfigChanged,
+                    secondWindow.get(),
+                    [siteToolbarSide](std::string const& config) {
+                        siteToolbarSide->setVisible(config == "science");
+                    });
+
     struct SiteTag {
         QString name;
         double latitude;
@@ -118,15 +132,18 @@ QObject::connect(buttons, &QDialogButtonBox::accepted,
             return tag.name.trimmed().compare(name, Qt::CaseInsensitive) == 0;
         });
 
-    if (name.isEmpty() || duplicate) {
+    const bool isDefaultName =
+    name.compare("<no site>", Qt::CaseInsensitive) == 0;
+
+    if (name.isEmpty() || isDefaultName || duplicate) {
         QMessageBox::warning(
-            &dialog,
-            "Invalid site tag",
-            name.isEmpty()
-                ? "Enter a site name."
-                : "A tag with this name already exists.");
-        return;
-    }
+        &dialog,
+        "Invalid site tag",
+        name.isEmpty() || isDefaultName
+            ? "Enter a site name other than <no site>."
+            : "A tag with this name already exists.");
+    return;
+    }   
 
     dialog.accept();
 });
