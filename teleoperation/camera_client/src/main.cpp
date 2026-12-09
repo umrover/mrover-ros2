@@ -204,6 +204,18 @@ auto writeDataToFile = [&tags](QWidget* parent) {
         return;
     }
 
+    QTextStream out(&file);
+    out << "site,latitude,longitude\n";
+
+    for (auto const& tag : tags) {
+        QString escapedName = tag.name;
+        escapedName.replace("\"", "\"\"");
+
+        out << "\"" << escapedName << "\","
+            << tag.latitude << ","
+            << tag.longitude << "\n";
+    }
+
 };
 
 QObject::connect(exportSiteTagsAction, &QAction::triggered,
