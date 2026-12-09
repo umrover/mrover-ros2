@@ -56,11 +56,4 @@ class DropPick(Leaf):
             self.arm_vel_publisher.publish(stop_arm)
 
     def update(self) -> Status:
-        # TODO: timeout undecided
-        if self.node.get_clock().now() - self.start_time > Duration(seconds=self.TIMEOUT):
-            return Status.FAILURE
-
-        if not self.bb.holding:
-            return Status.SUCCESS
-
-        return Status.RUNNING
+        return Status.SUCCESS if not self.bb.holding else Status.RUNNING

@@ -63,13 +63,17 @@ def build_give_subtree() -> py_trees.behaviour.Behaviour:
     Returns the root of the give command subtree
     """
 
+    # TODO: timeout undecided
+    TIMEOUT = 10.0
+
     checkCmd: Leaf = general_leaves.CheckState("Give State?", Command.GIVE)
 
+    # Drop
     stop = general_leaves.Stop()
     holdingPick = give_leaves.HoldingPick()
-    dropPick = give_leaves.DropPick()
-
+    dropPick = decorators.Timeout("Timeout", give_leaves.DropPick(), TIMEOUT)
     drop: Sequence = Sequence("Drop", False, [stop, holdingPick, dropPick])
+
     give_root: Sequence = Sequence("Give", False, [checkCmd, drop])
 
     return give_root
