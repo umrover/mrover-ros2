@@ -7,6 +7,7 @@
 
 namespace mrover {
     class CameraConfigWidget;
+    class CameraSettingsWidget;
 
     class CameraClientMainWindow : public QMainWindow {
         Q_OBJECT
@@ -22,6 +23,9 @@ namespace mrover {
 
         QDockWidget* mCameraConfigDock;
         CameraConfigWidget* mCameraConfigWidget;
+
+        QDockWidget* mCameraSettingsDock;
+        CameraSettingsWidget* mCameraSettingsWidget;
 
         std::unordered_map<std::string, std::vector<std::string>> mConfigs;
 

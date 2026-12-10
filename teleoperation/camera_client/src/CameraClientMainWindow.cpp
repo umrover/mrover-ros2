@@ -1,6 +1,7 @@
 #include "CameraClientMainWindow.hpp"
 #include "CameraClientNode.hpp"
 #include "CameraConfigWidget.hpp"
+#include "CameraSettingsWidget.hpp"
 
 namespace mrover {
 
@@ -25,6 +26,23 @@ namespace mrover {
         mCameraConfigWidget = new CameraConfigWidget();
         mCameraConfigDock->setWidget(mCameraConfigWidget);
         QObject::connect(mCameraConfigWidget, &CameraConfigWidget::loadCameraConfigSignal, this, &CameraClientMainWindow::loadCameraConfigSlot);
+
+        // Dock for adjusting individual camera settings
+        mCameraSettingsDock = new QDockWidget("Camera Settings", this);
+        mCameraSettingsWidget = new CameraSettingsWidget();
+
+        mCameraSettingsDock->setWidget(mCameraSettingsWidget);
+
+        addDockWidget(Qt::RightDockWidgetArea, mCameraSettingsDock);
+
+        // Log setting changes until ROS 2 integration is available
+        connect(mCameraSettingsWidget,
+                &CameraSettingsWidget::settingChanged,
+                this,
+                [](QString camera, QString setting, int value) {
+                    qDebug() << "Camera setting update:"
+                            << camera << setting << value;
+                });
 
         mCentralScrollArea->setWidget(mCameraGridWidget);
         mCentralScrollArea->setWidgetResizable(true);
@@ -78,6 +96,18 @@ namespace mrover {
             return false;
         }
         mCameraSelectorWidget->addCamera(name, std::move(callbacks));
+
+        // Mock controls until /camera_controls is implemented
+        mCameraSettingsWidget->setCameraControls(
+            QString::fromStdString(name),
+            {
+                {"Contrast", 0, 100, 50},
+                {"Exposure", 0, 100, 50},
+                {"FOV", 0, 100, 50},
+                {"White Point", 0, 100, 50}
+            }
+        );
+
         return true;
     }
 
