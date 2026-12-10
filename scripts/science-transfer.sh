@@ -8,4 +8,4 @@ fi
 
 FOLDER=~/Desktop/science_transfer_$(date +%Y-%m-%d_%H-%M-%S)
 
-rsync $1 $2:$FOLDER
+rsync "$1" "$2":"$FOLDER"
