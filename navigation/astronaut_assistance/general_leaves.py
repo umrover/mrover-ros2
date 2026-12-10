@@ -20,7 +20,7 @@ class CheckCommand(Leaf):
         self.cmd = cmd
 
     def setup(self, **kwargs: typing.Any) -> None:
-        self.bb = self.attach_blackboard_client()
+        self.bb = self.attach_blackboard_client(namespace="nav")
         self.bb.register_key(key="current_command", access=Access.READ)
 
     def update(self) -> Status:
@@ -37,7 +37,7 @@ class CheckState(Leaf):
         self.state = state
 
     def setup(self, **kwargs: typing.Any) -> None:
-        self.bb = self.attach_blackboard_client()
+        self.bb = self.attach_blackboard_client(namespace="nav")
         self.bb.register_key(key="current_state", access=Access.READ)
 
     def update(self) -> Status:
@@ -65,7 +65,7 @@ class SwapBranch(Leaf):
         self.new = new
 
     def setup(self, **kwargs: typing.Any) -> None:
-        self.bb = self.attach_blackboard_client()
+        self.bb = self.attach_blackboard_client(namespace="nav")
         self.bb.register_key(key="current_command", access=Access.WRITE)
         self.bb.register_key("state_on_success", Access.WRITE)
         self.bb.state_on_success = None
@@ -85,13 +85,13 @@ class SyncBlackboard(Leaf):
 
     def setup(self, **kwargs: typing.Any) -> None:
         self.bb = self.attach_blackboard_client()
-        self.bb.register_key(key="current_command", access=Access.WRITE)
-        self.bb.register_key(key="current_state", access=Access.WRITE)
+        self.bb.register_key(key="/nav/current_command", access=Access.WRITE)
+        self.bb.register_key(key="/nav/current_state", access=Access.WRITE)
         self.bb.register_key(key="/pick/holding", access=Access.WRITE)
         self.bb.register_key(key="/astro/visible", access=Access.WRITE)
         self.bb.register_key(key="/astro/distance", access=Access.WRITE)
 
     def update(self) -> Status:
-        return Status.SUCCESS if self.bb.current_state == self.state else Status.FAILURE
+        # return Status.SUCCESS if self.bb.current_state == self.state else Status.FAILURE
 
 

@@ -20,7 +20,7 @@ class CheckCommand(Leaf):
         self.cmd = cmd
 
     def setup(self, **kwargs: typing.Any) -> None:
-        self.bb = self.attach_blackboard_client()
+        self.bb = self.attach_blackboard_client(namespace="nav")
         self.bb.register_key(key="current_command", access=Access.READ)
 
     def update(self) -> Status:
