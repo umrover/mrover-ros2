@@ -1,8 +1,8 @@
 #!/bin/bash
 
 if (( $# < 3 )); then
-    echo "Usage: science-transfer <local-directory-path> <remote-address> <remote-path>"
-    echo "Will put the contents of <local-directory-path> into <remote-address>:<remote-path>/science_transfer_<year-month-day_hour-min-sec>"
+    echo "Usage: science-transfer <local-directory-path> <remote-address> <remote-directory-path>"
+    echo "Will put the contents of <local-directory-path> into <remote-address>:<remote-directory-path>/science_transfer_<year-month-day_hour-min-sec>"
     exit 1
 fi
 
