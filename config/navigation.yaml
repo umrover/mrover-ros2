@@ -35,7 +35,7 @@ navigation:
       use_dem: true
       top_left_lat: 38.425
       top_left_lon: -110.786
-      dem_csv: "costmap_1000x1000.csv"
+      dem_csv: "/Users/vishal/ros2_ws/src/mrover/navigation/costmap_1000x1000.csv"
       dem_size: 400
 
     backup:

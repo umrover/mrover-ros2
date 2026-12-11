@@ -61,7 +61,7 @@ class Navigation(Node):
                 ("dem_costmap.top_left_lat", Parameter.Type.DOUBLE),
                 ("dem_costmap.top_left_lon", Parameter.Type.DOUBLE),
                 ("dem_costmap.dem_csv", Parameter.Type.STRING),
-                ("dem_costmap.dem_size", Parameter.Type.INTEGER)
+                ("dem_costmap.dem_size", Parameter.Type.INTEGER),
                 # Backup
                 ("backup.stop_threshold", Parameter.Type.DOUBLE),
                 ("backup.drive_forward_threshold", Parameter.Type.DOUBLE),

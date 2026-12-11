@@ -4,7 +4,6 @@ from rclpy.duration import Duration
 from rclpy.time import Time
 from std_msgs.msg import Header
 from navigation.trajectory import Trajectory
-from navigation.smoothing import smoothing
 from lie import SE3
 
 
@@ -131,12 +130,11 @@ def segment_path(context: Context, dest: np.ndarray, seg_len: float = 2.0):
     return segmented_trajectory
 
 def segment_global_path(context: Context, list: Trajectory, seg_len = 1):
-    smooth_traj = smoothing(list, context, True, True)
     output_traj = []
-    for i in range(0, smooth_traj.size(), seg_len):
-        output_traj.append(smooth_traj.get_point(i))
-    if output_traj[- 1] != smooth_traj.get_last_point():
-        output_traj.append(smooth_traj.get_last_point())
+    for i in range(0, list.size(), seg_len):
+        output_traj.append(list.get_point(i))
+    if output_traj[- 1] != list.get_last_point():
+        output_traj.append(list.get_last_point())
     return Trajectory(output_traj)
 
 

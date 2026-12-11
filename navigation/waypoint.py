@@ -134,7 +134,9 @@ class WaypointState(State):
                     context=context, dest=context.course.current_waypoint_pose_in_map().translation()[0:2]
                 )
             else:
-                self.waypoint_traj = segment_global_path(context, self.astar.generate_trajectory(context.course.current_waypoint_pose_in_map().translation()[0:2], True))
+                global_traj = self.astar.generate_trajectory(context.course.current_waypoint_pose_in_map().translation()[0:2], True)
+                smooth_traj = smoothing(global_traj, context, self.USE_RELAXATION, self.USE_INTERPOLATION)
+                self.waypoint_traj = segment_global_path(context, smooth_traj)
             self.display_markers(context=context)
             return self
 

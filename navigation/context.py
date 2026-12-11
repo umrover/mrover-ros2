@@ -449,7 +449,7 @@ class Context:
         else:
             node.create_subscription(OccupancyGrid, "costmap", self.costmap_callback, 1)
         if node.get_parameter("dem_costmap.use_dem").value:
-            self.create_dem_cost_map()
+            self.create_dem_costmap()
         self.tf_buffer = tf2_ros.Buffer()
         tf2_ros.TransformListener(self.tf_buffer, node)
 
@@ -491,6 +491,10 @@ class Context:
         response.success = True
         return response
 
+    def create_dem_costmap(self) -> None:
+        self.read_dem_file()
+        self.update_dem_costmap()
+    
     #Creates dem cost map from CSV file passed by percep
     def read_dem_file(self) -> None:
         #Read DEM csv data into pandas dataframe

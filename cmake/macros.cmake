@@ -80,7 +80,11 @@ macro(mrover_add_node_gtest node_name node_sources)
         ament_add_gtest(test_${node_name} tests/main.cpp ${TEST_SOURCES} ${NODE_SOURCES})
         mrover_target(test_${node_name})
         target_compile_options(test_${node_name} PRIVATE -fprofile-instr-generate -fcoverage-mapping -fprofile-list=${CMAKE_CURRENT_SOURCE_DIR}/tests/coverage_ignore.list)
-        target_link_options(test_${node_name} PRIVATE -fprofile-instr-generate -Wl,--wrap=main)
+	if(APPLE)
+    		target_link_options(test_${node_name} PRIVATE -fprofile-instr-generate)
+	else()
+    		target_link_options(test_${node_name} PRIVATE -fprofile-instr-generate -Wl,--wrap=main)
+	endif()        
         target_include_directories(test_${node_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
         # use a deferred call here because we need to wait until after
         # target_link_libraries is called on the main node

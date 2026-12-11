@@ -19,7 +19,6 @@ ros-jazzy-rosidl-default-generators = "*"
 ros-jazzy-rosidl-default-runtime = "*"
 ros-jazzy-magic-enum = "*"
 ros-jazzy-rviz2 = "*"
-ros-jazzy-py-trees = "*"
 
 cmake = "*"
 ninja = "*"
@@ -53,6 +52,7 @@ shellcheck = "*"
 # macOS /bin/bash is 3.2, missing globstar
 bash = "5.*"
 llvm-tools = "18.*"
+pandas = ">=3.1.2,<4"
 
 [target.linux-64.dependencies]
 tbb = "*"
