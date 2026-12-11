@@ -11,6 +11,19 @@
     method4: shared
     method6: disabled
 
+- name: Drone Laptop Wired Connection
+  become: true
+  community.general.nmcli:
+    conn_name: MRover-Drone
+    state: present
+    type: ethernet
+    ifname: "{{ ifname }}"
+    autoconnect: true
+    ip4: 10.1.0.20/8
+    # conflict with competing DHCP servers?
+    method4: manual
+    method6: disabled
+
 - name: Jetson SSH Config
   community.general.ssh_config:
     user: "{{ ansible_facts['user_id'] }}"
