@@ -19,6 +19,7 @@ from mrover.msg import (
     Course as CourseMsg,
     ImageTarget,
     ImageTargets,
+    Position,
 )
 from mrover.srv import MoveCostMap, DilateCostMap, EnableAuton, ToggleObjectDetector
 from nav_msgs.msg import Path, OccupancyGrid
@@ -384,6 +385,7 @@ class Context:
     costmap_listener: Subscription
     path_history_publisher: Publisher
     path_marker_publisher: Publisher
+    ap_pos_publisher: Publisher
     COSTMAP_THRESH: float
     current_dilation_radius: float
     exec: SingleThreadedExecutor
@@ -436,6 +438,7 @@ class Context:
         self.search_point_publisher = node.create_publisher(GPSPointList, "search_path", 1)
         self.path_history_publisher = node.create_publisher(Path, "ground_truth_path", 10)
         self.path_marker_publisher = node.create_publisher(Marker, "path_marker", 1)
+        self.ap_pos_publisher = node.create_publisher(Position, "payload_pos_cmd", 1)
         self.tf_broadcaster = tf2_ros.StaticTransformBroadcaster(node)
 
         node.create_subscription(Bool, "nav_stuck", self.stuck_callback, 1)

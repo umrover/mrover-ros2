@@ -23,7 +23,6 @@ class HoldingPick(Leaf):
 
 
 class DropPick(Leaf):
-    TIMEOUT = 10
 
     def __init__(self, name: str = "Drop pick") -> None:
         super().__init__(name=name)
@@ -31,29 +30,36 @@ class DropPick(Leaf):
     def setup(self, **kwargs) -> None:
         super().setup(**kwargs)
 
-        self.arm_pos_publisher = self.node.create_publisher(Position, "arm_pos_cmd", 10)
-        self.arm_vel_publisher = self.node.create_publisher(Velocity, "arm_vel_cmd", 10)
-
-        self.bb = self.attach_blackboard_client()
+        self.bb = self.attach_blackboard_client(namespace="pick")
         self.bb.register_key(key="holding", access=Access.READ)
 
     def initialise(self) -> None:
-        self.start_time = self.node.get_clock().now()
         # TODO: joint names + "top" values from arm team
         highest_position = Position()
         highest_position.names = []
         highest_position.positions = []
 
-        self.arm_pos_publisher.publish(highest_position)
+        self.ctx.ap_pos_publisher.publish(highest_position)
 
-    def terminate(self, new_status: Status) -> None:
-        if self.status == Status.RUNNING and new_status in (Status.INVALID, Status.FAILURE):
-            # TODO: joint names from arm team
-            stop_arm = Velocity()
-            stop_arm.names = []
-            stop_arm.velocities = []
-
-            self.arm_vel_publisher.publish(stop_arm)
 
     def update(self) -> Status:
         return Status.SUCCESS if not self.bb.holding else Status.RUNNING
+
+
+    def terminate(self, new_status: Status) -> None:
+        # NOTE: Might need to remove if statement since we still want the arm to be in stow position regardless of why the command ended
+        if self.status == Status.RUNNING and new_status in (Status.INVALID, Status.FAILURE):
+            # TODO: joint names from arm team
+            stow = Position()
+            stow.names = []
+            stow.positions = []
+
+            self.ctx.ap_pos_publisher.publish(stow)
+
+
+
+
+
+
+
+
