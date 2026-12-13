@@ -1,11 +1,20 @@
 <template>
   <Teleport to="body">
-    <div v-if="isOpen" class="modal-backdrop" @click.self="close" @keydown.escape="close" @keydown.enter.prevent="submit" data-testid="pw-waypoint-modal">
+    <div
+      v-if="isOpen"
+      class="modal-backdrop"
+      @click.self="close"
+      @keydown.escape="close"
+      @keydown.enter.prevent="submit"
+      data-testid="pw-waypoint-modal"
+    >
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title">Add Waypoint</h5>
-            <button type="button" class="btn-close" @click="close"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="btn-close" @click="close">
+              <i class="bi bi-x-lg"></i>
+            </button>
           </div>
           <div class="modal-body">
             <div class="grid grid-cols-2 gap-4">
@@ -47,6 +56,7 @@
                   <option :value="2">Mallet</option>
                   <option :value="3">Water Bottle</option>
                   <option :value="4">Rock Pick</option>
+                  <option :value="5">Reverse</option>
                 </select>
               </div>
             </div>
@@ -83,7 +93,9 @@ const defaultForm = () => ({
 
 const form = ref(defaultForm())
 
-function open() { show() }
+function open() {
+  show()
+}
 
 function close() {
   if (document.activeElement instanceof HTMLElement) {
