@@ -103,6 +103,7 @@ namespace mrover {
         for (auto const& name: mConfigs[config]) {
             mCameraGridWidget->showVideo(name);
         }
+        emit cameraConfigChanged(config);
     }
 
     auto CameraClientMainWindow::setConfigs(std::unordered_map<std::string, std::vector<std::string>>&& configs) -> void {

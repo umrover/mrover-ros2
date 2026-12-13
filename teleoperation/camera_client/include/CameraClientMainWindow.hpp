@@ -39,6 +39,7 @@ namespace mrover {
 
     signals:
         void closed();
+        void cameraConfigChanged(std::string const& config);
 
     protected:
         auto closeEvent(QCloseEvent* event) -> void override;
