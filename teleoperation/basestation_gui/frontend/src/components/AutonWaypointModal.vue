@@ -47,6 +47,7 @@
                   <option :value="2">Mallet</option>
                   <option :value="3">Water Bottle</option>
                   <option :value="4">Rock Pick</option>
+                  <option :value="6">Repeater</option>
                 </select>
               </div>
             </div>
