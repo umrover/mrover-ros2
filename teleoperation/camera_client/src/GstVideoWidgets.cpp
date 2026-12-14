@@ -1,4 +1,5 @@
 #include "GstVideoWidgets.hpp"
+#include <algorithm>
 #include <gst/app/gstappsink.h>
 #include <gst/gstelement.h>
 #include <gst/video/video.h>
@@ -234,6 +235,10 @@ void GstVideoWidget::paintEvent(QPaintEvent* event) {
     painter.drawImage(target, mFrame);
 }
 
+auto GstVideoWidget::getPipeline() -> std::string {
+    return mBasePipeline;
+}
+
 // --------------------------------------------
 // GstVideoGridWidget
 // --------------------------------------------
@@ -304,7 +309,7 @@ auto GstVideoGridWidget::addGstVideoWidget(std::string const& name, std::string 
     mVisibleOrder.push_back(name);
     rebuildGrid();
 
-    hideAll();
+    showVideo(name);
 
     clearError();
     return true;
@@ -318,6 +323,31 @@ auto GstVideoGridWidget::findVideoBox(std::string const& name) -> GstVideoBox* {
     }
     clearError();
     return &it->second;
+}
+
+auto GstVideoGridWidget::deleteVideoBox(std::string const& name) -> bool {
+    qDebug() << "Deleting" << QString::fromStdString(name);
+    auto box_it = mGstVideoBoxes.find(name);
+
+    if (box_it != mGstVideoBoxes.end()) {
+        box_it->second.gstVideoWidget->stop();
+        box_it->second.widget->setVisible(false);
+        mMainLayout->removeWidget(box_it->second.widget);
+
+        auto name_it = std::find(mVisibleOrder.begin(), mVisibleOrder.end(), name);
+        if (name_it != mVisibleOrder.end()) {
+            mVisibleOrder.erase(name_it);
+        }
+
+        box_it->second.widget->deleteLater();
+        mGstVideoBoxes.erase(box_it);
+
+        rebuildGrid();
+        return true;
+    } else {
+        qWarning() << "Could not find camera " << QString::fromStdString(name) << "for deletion";
+        return false;
+    }
 }
 
 auto GstVideoGridWidget::rebuildGrid() -> void {

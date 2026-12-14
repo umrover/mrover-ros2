@@ -15,6 +15,7 @@ namespace mrover {
         RequestCallback onScreenshot;
         std::function<void(int, int)> onResize;
         std::function<void()> onRotate;
+        RequestCallback onDelete;
     };
 
     class VideoSelectorWidget : public QWidget {
@@ -31,6 +32,9 @@ namespace mrover {
             QPushButton* screenshotButton;
             QSlider* scaleSlider;
             QPushButton* rotateButton;
+            QPushButton* newWindowButton;
+
+            std::string pipeline;
         };
 
         bool mUsingIcons;
@@ -42,11 +46,15 @@ namespace mrover {
         auto createScreenshotButton(Selector& selector, CameraCallbacks const& callbacks) -> void;
         auto createScaleSlider(Selector& selector, CameraCallbacks const& callbacks) -> void;
         auto createRotateButton(Selector& selector, CameraCallbacks const& callbacks) -> void;
+        auto createNewWindowButton(Selector& selector, std::string const& cameraName, CameraCallbacks const& callbacks) -> void;
 
     public:
         explicit VideoSelectorWidget(QWidget* parent = nullptr);
 
-        auto addCamera(std::string const& name, CameraCallbacks callbacks) -> void;
+        auto addCamera(std::string const& name, std::string const& pipeline, CameraCallbacks callbacks) -> void;
+
+    private slots:
+        void openNewWindowPopup(std::string const& cameraName, std::string const& pipeline, CameraCallbacks const& callbacks);
     };
 
 } // namespace mrover
