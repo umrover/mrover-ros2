@@ -98,48 +98,20 @@ namespace mrover {
 
         template<typename ActionT, typename TimeRep = int64_t, typename TimePeriod = std::milli>
         auto sendGoalSync(ActionT::Goal goal, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout = 50ms) -> std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>> {
-            auto cli = getOrCreate(action_client_map, name, [&]() -> auto {
-                return rclcpp_action::create_client<ActionT>(harness_node, name);
-            });
-            if (!cli->wait_for_action_server(1s)) return nullptr;
-
-            auto goal_handle_future = cli->async_send_goal(goal);
-            auto status = executor->spin_until_future_complete(goal_handle_future, timeout);
-            if (status != rclcpp::FutureReturnCode::SUCCESS) return nullptr;
-            return goal_handle_future.get();
+            auto fn = [&](auto cli) -> auto { return cli->async_send_goal(goal); };
+            return actionFunc<ActionT, std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>>>(name, timeout, fn);
         }
 
-        // TODO: this feels like a lot of code duplication...
         template<typename ActionT, typename TimeRep, typename TimePeriod>
         auto getResult(std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>> goal, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout) -> std::optional<typename rclcpp_action::ClientGoalHandle<ActionT>::WrappedResult> {
-            // TODO: this should like not fail...
-            // TODO: think about maybe moving these helper functions so I don't duplicate them
-            auto cli = getOrCreate(action_client_map, name, [&]() -> auto {
-                return rclcpp_action::create_client<ActionT>(harness_node, name);
-            });
-            if (!cli->wait_for_action_server(1s)) return std::nullopt;
-
-            auto result_future = cli->async_get_result(goal);
-            auto status = executor->spin_until_future_complete(result_future, timeout);
-            if (status != rclcpp::FutureReturnCode::SUCCESS) return std::nullopt;
-            return result_future.get();
+            auto fn = [&](auto cli) -> auto { return cli->async_get_result(goal); };
+            return actionFunc<ActionT, std::optional<typename rclcpp_action::ClientGoalHandle<ActionT>::WrappedResult>>(name, timeout, fn);
         }
 
-        // TODO: this feels like a lot of code duplication...
         template<typename ActionT, typename TimeRep, typename TimePeriod>
         auto cancelGoal(std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>> goal, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout) -> std::shared_ptr<action_msgs::srv::CancelGoal_Response> {
-            // TODO: this should like not fail...
-            // TODO: think about maybe moving these helper functions so I don't duplicate them
-            auto cli = getOrCreate(action_client_map, name, [&]() -> auto {
-                return rclcpp_action::create_client<ActionT>(harness_node, name);
-            });
-            if (!cli->wait_for_action_server(1s)) return nullptr;
-
-            auto cancel_future = cli->async_cancel_goal(goal);
-            auto status = executor->spin_until_future_complete(cancel_future, timeout);
-
-            if (status != rclcpp::FutureReturnCode::SUCCESS) return nullptr;
-            return cancel_future.get();
+            auto fn = [&](auto cli) -> auto { return cli->async_cancel_goal(goal); };
+            return actionFunc<ActionT, std::shared_ptr<action_msgs::srv::CancelGoal_Response>>(name, timeout, fn);
         }
 
     private:
@@ -171,6 +143,20 @@ namespace mrover {
             auto created = fun();
             map.emplace(name, created);
             return created;
+        }
+
+        template<typename ActionT, typename ReturnT, typename TimeRep, typename TimePeriod, typename F>
+        auto actionFunc(const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout, F func) -> ReturnT {
+            auto cli = getOrCreate(action_client_map, name, [&]() -> auto {
+                return rclcpp_action::create_client<ActionT>(harness_node, name);
+            });
+            if (!cli->wait_for_action_server(1s)) return {};
+
+            auto future = func(cli);
+            auto status = executor->spin_until_future_complete(future, timeout);
+
+            if (status != rclcpp::FutureReturnCode::SUCCESS) return {};
+            return future.get();
         }
     };
 }
