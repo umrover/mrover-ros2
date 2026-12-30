@@ -5,6 +5,7 @@ from navigation.state import off_check
 from navigation.behavior_tree.behavior_tree import Leaf
 from navigation.route_finder.check_conditions import StopRover
 from navigation.route_finder.backup import backup
+from navigation.route_finder.prepare_waypoint import prepare_waypoint
 
 class CourseComplete(Leaf):
     def __init__(self, node, ctx):
@@ -31,7 +32,7 @@ def drive(node, ctx : Context) -> py_trees.behaviour.Behaviour:
         memory=True,
         children=[
             backup(node, ctx),
-            #prepare_waypoint(node, ctx),
+            prepare_waypoint(node, ctx),
             #waypoint(node, ctx),
             #finish_waypoint(node,ctx),
         ]

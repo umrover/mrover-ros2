@@ -77,6 +77,7 @@ class WaypointState(State):
         self.waypoint_timer = context.node.create_timer(self.UPDATE_DELAY, lambda: self.update_waypoint(context))
 
         current_waypoint = context.course.current_waypoint()
+        
         if current_waypoint is None:
             return
 
