@@ -37,9 +37,6 @@ namespace mrover {
                 EXPECT_EQ(rcl_enable_ros_time_override(clock->get_clock_handle()), RCL_RET_OK);
             }
 
-            auto [real_time, sim_time] = getTime();
-            std::cout << "sim clock started. real time: " << real_time << ", sim time: " << sim_time << std::endl;
-
             std::thread thread(&SimClock::ticker, this);
             thread.detach();
         }
@@ -99,7 +96,6 @@ namespace mrover {
                 next += period;
                 std::this_thread::sleep_until(next);
             }
-            std::cout << "clock thread done" << std::endl;
         }
     };
 

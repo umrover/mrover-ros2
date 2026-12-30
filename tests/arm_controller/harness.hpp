@@ -33,7 +33,7 @@ namespace mrover {
     protected:
         void changeIkMode(srv::IkMode_Request::_mode_type req);
 
-        void SetUp() {
+        void SetUp() override {
             NodeRosHarness<ArmControllerHarness>::SetUp();
             clock->setTimeScale(5.0);
         }
