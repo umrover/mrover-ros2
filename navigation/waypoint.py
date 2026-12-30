@@ -56,7 +56,7 @@ class WaypointState(State):
         self.time_begin = context.node.get_clock().now()
         self.start_time = context.node.get_clock().now()
 
-        context.node.get_logger().info("Entered Waypoint State")
+        context .node.get_logger().info("Entered Waypoint State")
         context.dilate_cost(1.0)
         context.rover.previous_state = WaypointState()
 
