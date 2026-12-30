@@ -1,5 +1,5 @@
 #pragma once
-#include "tests/mtest/mtest.h"
+#include "tests/mtest/mtest.hpp"
 #include "navigation/arm_controller/arm_controller.hpp"
 
 namespace mrover {
