@@ -28,20 +28,104 @@ namespace mrover {
         }
     };
 
+    struct SimClock {
+        explicit SimClock(const std::shared_ptr<rclcpp::Clock>& clock) : clock(clock), running(true) {
+            {
+                std::lock_guard<std::mutex> lock(clock->get_clock_mutex());
+                // set time before enabling so that we don't jump back to the epoch
+                EXPECT_EQ(rcl_set_ros_time_override(clock->get_clock_handle(), std::chrono::system_clock::now().time_since_epoch().count()), RCL_RET_OK);
+                EXPECT_EQ(rcl_enable_ros_time_override(clock->get_clock_handle()), RCL_RET_OK);
+            }
+
+            auto [real_time, sim_time] = getTime();
+            std::cout << "sim clock started. real time: " << real_time << ", sim time: " << sim_time << std::endl;
+
+            std::thread thread(&SimClock::ticker, this);
+            thread.detach();
+        }
+
+        ~SimClock() {
+            running.store(false);
+        }
+
+        void setTimeScale(double scale) {
+            std::lock_guard<std::mutex> lock(m);
+            auto [real_time, sim_time] = getTime();
+            time_offset = std::chrono::duration_cast<std::chrono::nanoseconds>(sim_time - scale * real_time);
+            time_scale = scale;
+        }
+
+        auto getTimeScale() -> double {
+            std::lock_guard<std::mutex> lock(m);
+            return time_scale;
+        }
+
+        template<typename TimeRep, typename TimePeriod>
+        void skipTime(std::chrono::duration<TimeRep, TimePeriod> duration) {
+            std::lock_guard<std::mutex> lock(m);
+            time_offset += duration;
+        }
+
+    private:
+        std::mutex m;
+        std::chrono::nanoseconds time_offset{0};
+        double time_scale{1};
+        std::shared_ptr<rclcpp::Clock> clock;
+        std::atomic<bool> running;
+
+        auto getTime() -> std::pair<std::chrono::duration<int64_t, std::nano>, std::chrono::duration<int64_t, std::nano>> {
+            auto real_time = std::chrono::system_clock::now().time_since_epoch();
+            auto sim_time = std::chrono::duration_cast<std::chrono::nanoseconds>(time_scale * real_time + time_offset);
+            return {real_time, sim_time};
+        }
+
+        void ticker() {
+            auto next = std::chrono::steady_clock::now();
+            auto period = 1ms;
+
+            while (running.load()) {
+                std::chrono::duration<int64_t, std::nano> sim_time{};
+
+                {
+                    std::lock_guard<std::mutex> lock(m);
+                    sim_time = getTime().second;
+                }
+
+                {
+                    std::lock_guard<std::mutex> lock(clock->get_clock_mutex());
+                    (void)rcl_set_ros_time_override(clock->get_clock_handle(), sim_time.count());
+                }
+
+                next += period;
+                std::this_thread::sleep_until(next);
+            }
+            std::cout << "clock thread done" << std::endl;
+        }
+    };
+
     template<class harness_t>
     class NodeRosHarness : public harness_t {
     protected:
         using harness_t::node;
         std::shared_ptr<rclcpp::Node> harness_node;
         std::shared_ptr<rclcpp::executors::SingleThreadedExecutor> executor;
+        std::unique_ptr<SimClock> clock;
 
         void SetUp() override {
             harness_t::SetUp();
             harness_node = std::make_shared<rclcpp::Node>("harness_node");
             executor = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
 
+            clock = std::make_unique<SimClock>(node->get_clock());
+            ASSERT_FALSE(::testing::Test::HasFailure());
+
             executor->add_node(harness_node);
             executor->add_node(node);
+        }
+
+        void TearDown() override {
+            // need to destroy the clock before the node dies
+            clock.reset();
         }
 
         template<typename MsgT>
@@ -70,7 +154,7 @@ namespace mrover {
 
             // spin until we get a message or time out
             while (rclcpp::ok()) {
-                if (start_time + timeout < std::chrono::steady_clock::now())
+                if (start_time + timeout / clock->getTimeScale() < std::chrono::steady_clock::now())
                     break;
 
                 executor->spin_once();
@@ -91,7 +175,7 @@ namespace mrover {
             if (!cli->wait_for_service(1s)) return std::nullopt;
 
             auto response_future = cli->async_send_request(req);
-            auto status = executor->spin_until_future_complete(response_future, timeout);
+            auto status = executor->spin_until_future_complete(response_future, timeout / clock->getTimeScale());
             if (status != rclcpp::FutureReturnCode::SUCCESS) return std::nullopt;
             return *response_future.get();
         }
@@ -153,7 +237,7 @@ namespace mrover {
             if (!cli->wait_for_action_server(1s)) return {};
 
             auto future = func(cli);
-            auto status = executor->spin_until_future_complete(future, timeout);
+            auto status = executor->spin_until_future_complete(future, timeout / clock->getTimeScale());
 
             if (status != rclcpp::FutureReturnCode::SUCCESS) return {};
             return future.get();
