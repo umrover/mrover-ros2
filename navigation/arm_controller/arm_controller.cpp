@@ -32,7 +32,7 @@ namespace mrover {
             [this](auto typingGoalHandle) { return handleTypingAccepted(typingGoalHandle); }
         );
 
-        mTimer = create_wall_timer(std::chrono::milliseconds(33), [this]() {
+        mTimer = create_timer(std::chrono::milliseconds(33), [this]() {
             timerCallback();
         });
 
@@ -259,7 +259,7 @@ namespace mrover {
             rclcpp::Time startTime = get_clock()->now();
 
             // make param
-            rclcpp::WallRate loopRate(4);
+            rclcpp::Rate loopRate(4, get_clock());
             while(get_clock()->now() - startTime < typingTimeout) {
                 mLastUpdate = get_clock()->now();
                 mPosTarget.y = mTypingOrigin.y + typingGoalHandle->get_goal()->x;

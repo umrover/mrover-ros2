@@ -146,7 +146,7 @@ namespace mrover {
         publish(joint_msg, "arm_controller_state");
 
         // spin until the goal finishes
-        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 5s);
+        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 5s * clock->getTimeScale());
         ASSERT_TRUE(result);
         EXPECT_EQ(result->code, rclcpp_action::ResultCode::SUCCEEDED);
         EXPECT_TRUE(result->result->success);
@@ -183,8 +183,10 @@ namespace mrover {
         // check that the goal was accepted
         ASSERT_TRUE(goal_handle);
 
+        // skip forward to avoid some waiting
+        clock->skipTime(15s);
         // spin until the goal finishes
-        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 16s);
+        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 1s);
         ASSERT_TRUE(result);
         EXPECT_EQ(result->code, rclcpp_action::ResultCode::ABORTED);
         EXPECT_FALSE(result->result->success);
@@ -201,7 +203,7 @@ namespace mrover {
         ASSERT_TRUE(goal_handle);
 
         // spin until the goal finishes
-        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 5s);
+        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 5s * clock->getTimeScale());
         ASSERT_TRUE(result);
         EXPECT_EQ(result->code, rclcpp_action::ResultCode::SUCCEEDED);
         // should not suceed because no pusher
@@ -221,8 +223,8 @@ namespace mrover {
         // check that the goal was accepted
         ASSERT_TRUE(goal_handle);
 
-        // spin until the goal finishes
-        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 10s);
+        // spin until the goal finishes. this takes a bit over 6 seconds of real time (not sim time)
+        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 8s * clock->getTimeScale());
         ASSERT_TRUE(result);
         EXPECT_EQ(result->code, rclcpp_action::ResultCode::SUCCEEDED);
         // should not suceed because no pusher
@@ -261,7 +263,7 @@ namespace mrover {
         publish(joint_msg, "arm_controller_state");
 
         // spin until the goal finishes - it should fail because no pusher
-        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 5s);
+        const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 5s * clock->getTimeScale());
         ASSERT_TRUE(result);
         EXPECT_EQ(result->code, rclcpp_action::ResultCode::SUCCEEDED);
         EXPECT_FALSE(result->result->success);

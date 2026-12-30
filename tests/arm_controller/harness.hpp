@@ -32,5 +32,10 @@ namespace mrover {
     class ArmControllerRosHarness : public NodeRosHarness<ArmControllerHarness> {
     protected:
         void changeIkMode(srv::IkMode_Request::_mode_type req);
+
+        void SetUp() {
+            NodeRosHarness<ArmControllerHarness>::SetUp();
+            clock->setTimeScale(5.0);
+        }
     };
 }
