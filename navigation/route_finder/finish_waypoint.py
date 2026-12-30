@@ -16,7 +16,6 @@ class StopAndLogArrival(Leaf):
         self.ctx.rover.send_drive_stop()
         self.ctx.node.get_logger().info("Arrived at waypoint")
         return Status.SUCCESS
-
 class ClearAndAdvance(Leaf):
     def __init__(self, node, ctx):
          super().__init__(node, ctx, "Clear State and Advance Waypoint")
@@ -25,10 +24,6 @@ class ClearAndAdvance(Leaf):
         self.ctx.env.arrived_at_waypoint = False
         self.ctx.course.increment_waypoint()
         return Status.SUCCESS
-
-
-             
-
 
 def finish_waypoint(node, ctx : Context) -> py_trees.behaviour.Behaviour:
  
