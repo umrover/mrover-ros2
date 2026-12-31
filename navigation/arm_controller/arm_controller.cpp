@@ -281,7 +281,7 @@ namespace mrover {
                     RCLCPP_INFO(get_logger(), "Reached target position.");
                     // make param
                     auto pauseTime = std::chrono::seconds(1);
-                    std::this_thread::sleep_for(pauseTime);
+                    get_clock()->sleep_for(pauseTime);
 
                     auto pusherTimeout = std::chrono::seconds(3);
                     if(mPusherCli->wait_for_service(pusherTimeout)) {
@@ -293,7 +293,7 @@ namespace mrover {
 
                         if(pusherFuture.wait_for(std::chrono::seconds(5)) == std::future_status::ready) {
                             RCLCPP_INFO(get_logger(), "Pusher service succeeded.");
-                            std::this_thread::sleep_for(pauseTime);
+                            get_clock()->sleep_for(pauseTime);
                             result->success = true;
                         } else {
                             RCLCPP_INFO(get_logger(), "Pusher service failed.");
