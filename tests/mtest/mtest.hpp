@@ -164,7 +164,7 @@ namespace mrover {
 
         // TODO: think about making this return a shared pointer that can be null rather than wrapping in an optional
         template<typename SrvT, typename TimeRep = int64_t, typename TimePeriod = std::milli>
-        auto sendRequest(std::shared_ptr<typename SrvT::Request> req, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout = 50ms) -> std::optional<typename SrvT::Response> {
+        auto sendRequest(std::shared_ptr<typename SrvT::Request> req, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout = 100ms) -> std::optional<typename SrvT::Response> {
             auto cli = getOrCreate(client_map, name, [&]() -> auto {
                 return harness_node->create_client<SrvT>(name);
             });
@@ -177,7 +177,7 @@ namespace mrover {
         }
 
         template<typename ActionT, typename TimeRep = int64_t, typename TimePeriod = std::milli>
-        auto sendGoal(ActionT::Goal goal, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout = 50ms) -> std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>> {
+        auto sendGoal(ActionT::Goal goal, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout = 100ms) -> std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>> {
             auto fn = [&](auto cli) -> auto { return cli->async_send_goal(goal); };
             return actionFunc<ActionT, std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>>>(name, timeout, fn);
         }

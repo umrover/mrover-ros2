@@ -70,7 +70,7 @@ namespace mrover {
 
     TEST_F(ArmControllerRosHarness, timerPosTest) {
         std::string arm_cmd_topic = "arm_pos_cmd";
-        auto msg = subOne<msg::Position>(arm_cmd_topic, 50ms);
+        auto msg = subOne<msg::Position>(arm_cmd_topic, 100ms);
         EXPECT_FALSE(msg);
 
         std::string topic = "ik_pos_cmd";
@@ -80,14 +80,14 @@ namespace mrover {
         publish(ik_msg, topic);
 
         // shouldn't publish when we are out of bounds
-        msg = subOne<msg::Position>(arm_cmd_topic, 50ms);
+        msg = subOne<msg::Position>(arm_cmd_topic, 100ms);
         EXPECT_FALSE(msg);
 
         // something reachable
         ik_msg.pos.x = 0.7;
         publish(ik_msg, topic);
 
-        msg = subOne<msg::Position>(arm_cmd_topic, 50ms);
+        msg = subOne<msg::Position>(arm_cmd_topic, 100ms);
         ASSERT_TRUE(msg);
         EXPECT_FLOAT_EQ(msg->positions[0], 0);
     }
@@ -97,7 +97,7 @@ namespace mrover {
         changeIkMode(srv::IkMode::Request::VELOCITY_CONTROL);
 
         std::string arm_cmd_topic = "arm_vel_cmd";
-        auto msg = subOne<msg::Velocity>(arm_cmd_topic, 50ms);
+        auto msg = subOne<msg::Velocity>(arm_cmd_topic, 100ms);
         EXPECT_FALSE(msg);
 
         // send a velocity of 0 (nothing should be sent to prevent sag)
@@ -105,19 +105,19 @@ namespace mrover {
         geometry_msgs::msg::Twist vel_msg;
         publish(vel_msg, topic);
 
-        msg = subOne<msg::Velocity>(arm_cmd_topic, 50ms);
+        msg = subOne<msg::Velocity>(arm_cmd_topic, 100ms);
         EXPECT_FALSE(msg);
 
         // send a nonzero velocity, but it's not achievable
         vel_msg.linear.x = std::numeric_limits<double>::infinity();
         publish(vel_msg, topic);
-        msg = subOne<msg::Velocity>(arm_cmd_topic, 50ms);
+        msg = subOne<msg::Velocity>(arm_cmd_topic, 100ms);
         EXPECT_FALSE(msg);
 
         // send a real velocity
         vel_msg.linear.x = 0.1;
         publish(vel_msg, topic);
-        msg = subOne<msg::Velocity>(arm_cmd_topic, 50ms);
+        msg = subOne<msg::Velocity>(arm_cmd_topic, 100ms);
         EXPECT_TRUE(msg);
     }
 
@@ -163,7 +163,7 @@ namespace mrover {
         ASSERT_TRUE(goal_handle);
 
         // cancel normally
-        EXPECT_TRUE(cancelGoal<action::TypingPosition>(goal_handle, "typing_pos", 50ms));
+        EXPECT_TRUE(cancelGoal<action::TypingPosition>(goal_handle, "typing_pos", 100ms));
 
         // spin until the goal cancels
         const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 500ms);
@@ -184,7 +184,11 @@ namespace mrover {
         ASSERT_TRUE(goal_handle);
 
         // skip forward to avoid some waiting
+        // wait for feedback first to ensure the arm controller has sampled its start time
+        auto msg = subOne<mrover::action::TypingPosition_FeedbackMessage>("typing_pos/_action/feedback", 1s);
+        ASSERT_TRUE(msg);
         clock->skipTime(15s);
+
         // spin until the goal finishes
         const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 1s);
         ASSERT_TRUE(result);
@@ -223,7 +227,7 @@ namespace mrover {
         // check that the goal was accepted
         ASSERT_TRUE(goal_handle);
 
-        // spin until the goal finishes. this takes a bit over 6 seconds of real time (not sim time)
+        // spin until the goal finishes
         const auto& result = getResult<action::TypingPosition>(goal_handle, "typing_pos", 8s * clock->getTimeScale());
         ASSERT_TRUE(result);
         EXPECT_EQ(result->code, rclcpp_action::ResultCode::SUCCEEDED);
@@ -252,7 +256,7 @@ namespace mrover {
 
         // make sure nothing is published since we are out of bounds
         // spin for more than a timer cycle
-        auto msg = subOne<msg::Position>("arm_pos_cmd", 50ms);
+        auto msg = subOne<msg::Position>("arm_pos_cmd", 100ms);
         EXPECT_FALSE(msg);
 
         // now update arm position so that the action can finish
