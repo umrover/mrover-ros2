@@ -177,7 +177,7 @@ namespace mrover {
         }
 
         template<typename ActionT, typename TimeRep = int64_t, typename TimePeriod = std::milli>
-        auto sendGoalSync(ActionT::Goal goal, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout = 50ms) -> std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>> {
+        auto sendGoal(ActionT::Goal goal, const std::string& name, std::chrono::duration<TimeRep, TimePeriod> timeout = 50ms) -> std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>> {
             auto fn = [&](auto cli) -> auto { return cli->async_send_goal(goal); };
             return actionFunc<ActionT, std::shared_ptr<rclcpp_action::ClientGoalHandle<ActionT>>>(name, timeout, fn);
         }

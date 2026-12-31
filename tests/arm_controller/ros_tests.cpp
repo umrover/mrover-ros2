@@ -131,7 +131,7 @@ namespace mrover {
         // send goal
         auto goal = action::TypingPosition::Goal();
         goal.x = 0.1; // something reasonable (this is joint a)
-        const auto& goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        const auto& goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         // check that the goal was accepted
         ASSERT_TRUE(goal_handle);
 
@@ -158,7 +158,7 @@ namespace mrover {
 
         auto goal = action::TypingPosition::Goal();
         goal.x = 0.2; // prevent action from finishing
-        const auto& goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        const auto& goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         // check results
         ASSERT_TRUE(goal_handle);
 
@@ -179,7 +179,7 @@ namespace mrover {
         // send goal
         auto goal = action::TypingPosition::Goal();
         goal.x = 0.2; // something reasonable (this is joint a)
-        const auto& goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        const auto& goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         // check that the goal was accepted
         ASSERT_TRUE(goal_handle);
 
@@ -198,7 +198,7 @@ namespace mrover {
 
         // send goal
         auto goal = action::TypingPosition::Goal();
-        const auto& goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        const auto& goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         // check that the goal was accepted
         ASSERT_TRUE(goal_handle);
 
@@ -219,7 +219,7 @@ namespace mrover {
 
         // send goal
         auto goal = action::TypingPosition::Goal();
-        const auto& goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        const auto& goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         // check that the goal was accepted
         ASSERT_TRUE(goal_handle);
 
@@ -235,7 +235,7 @@ namespace mrover {
         auto goal = action::TypingPosition::Goal();
         // request should succeed, but server should reject because we are not
         // in typing mode
-        auto goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        auto goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         EXPECT_FALSE(goal_handle);
 
         // switch to typing mode
@@ -243,11 +243,11 @@ namespace mrover {
 
         // this time we should succeed
         goal.x = 100; // something unreachable
-        goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         ASSERT_TRUE(goal_handle);
 
         // if we ask again it should fail
-        auto bad_goal_handle = sendGoalSync<action::TypingPosition>(goal, "typing_pos");
+        auto bad_goal_handle = sendGoal<action::TypingPosition>(goal, "typing_pos");
         EXPECT_FALSE(bad_goal_handle);
 
         // make sure nothing is published since we are out of bounds
